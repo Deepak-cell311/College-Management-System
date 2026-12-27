@@ -191,3 +191,6 @@ Special thanks to all the contributors and open-source projects that helped insp
 For any inquiries, you can reach me at [deshdeepakbajpai8@gmail.com](mailto:deshdeepakbajpai8@gmail.com).
 
 ---
+
+## Admin security update
+See [Admin destructive-action security, setup and test evidence](docs/admin-security-review.md).

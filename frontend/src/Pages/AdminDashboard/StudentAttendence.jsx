@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { Calendar, CheckCircle, XCircle, BookOpen, ArrowLeft, User } from 'lucide-react';
 
 const StudentAttendence = () => {
@@ -20,7 +20,7 @@ const StudentAttendence = () => {
   const handleOnSubmitAttendance = async (data) => {
     setLoading(true);
     try {
-      const response = await axios.put(`https://college-management-system-s6xa.onrender.com/Student/StudentAttendance/${studentId}`, {
+      const response = await axios.put(`/Student/StudentAttendance/${studentId}`, {
         subName: data.subName,
         status: data.status,
         date: data.date

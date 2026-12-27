@@ -14,7 +14,7 @@ import {
     Users
 } from 'lucide-react';
 
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
 
 const AdminHome = () => {
@@ -28,7 +28,7 @@ const AdminHome = () => {
     // Count the total number of students
     const tStudentCount = async () => {
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/Students`)
+            const response = await axios.get(`/Student/Students`)
             setStudentCount(response.data.length)
         } catch (error) {
             console.log(error)
@@ -38,7 +38,7 @@ const AdminHome = () => {
     // count the total number of teachers
     const tTeacherCount = async () => {
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Teacher/Teachers`)
+            const response = await axios.get(`/Teacher/Teachers`)
             setTeacherCount(response.data.length)
         } catch (error) {
             console.log(error)
@@ -49,7 +49,7 @@ const AdminHome = () => {
     const fetchNoticeList = async () => {
         setLoading(true)
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Notice/NoticeList`)
+            const response = await axios.get(`/Notice/NoticeList`)
             setNoticeList(Array.isArray(response.data) ? response.data : []);
         } catch (error) {
             console.log("error: ", error)

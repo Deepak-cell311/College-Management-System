@@ -87,8 +87,7 @@ const AdminForm = () => {
                   required: "Password is required",
                   minLength: { value: 2, message: "Password must be minimum 8 character long " }
                 })}
-                // type={showPassword ? "text" : "password"}
-                type="text"
+                type="password"
                 name='password'
                 id='password'
                 placeholder='Password'

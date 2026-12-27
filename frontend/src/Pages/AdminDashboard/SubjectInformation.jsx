@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Users, BookOpen, Calendar, CheckCircle, ArrowLeft } from 'lucide-react';
 import { toast } from 'react-toastify';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
 
 const SubjectInformation = () => {
@@ -43,7 +43,7 @@ const SubjectInformation = () => {
     try {
       // Fetch the student detail using the API call
       // Note: Using courseId to fetch students assuming all students in course take the subject
-      const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/ClassStudents/${courseId}`);
+      const response = await axios.get(`/Student/ClassStudents/${courseId}`);
 
       if (Array.isArray(response.data)) {
         const formattedData = response.data.map((student) => ({

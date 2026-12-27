@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Trash2, User, BookOpen, Calendar, GraduationCap, Plus, X, PieChart, BarChart } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { format } from 'date-fns';
 import CanvasJSReact from '@canvasjs/react-charts';
 import { useForm } from 'react-hook-form';
@@ -94,7 +94,7 @@ const AdminStudent = () => {
 
   const handleMarks = async (data) => {
     try {
-      const response = await axios.put(`https://college-management-system-s6xa.onrender.com/Student/UpdateExamResult/${showStudentData._id}`, {
+      const response = await axios.put(`/Student/UpdateExamResult/${showStudentData._id}`, {
         subName: data.subName || "Unknown",
         marksObtained: data.marksObtained || "N/A"
       });
@@ -111,7 +111,7 @@ const AdminStudent = () => {
 
   const fetchMarksData = async () => {
     try {
-      const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/Student/${showStudentData._id}`);
+      const response = await axios.get(`/Student/Student/${showStudentData._id}`);
       if (response.data && response.data.examResult) {
         setMarksData(response.data.examResult);
       }
@@ -122,7 +122,7 @@ const AdminStudent = () => {
 
   const fetchSubjectData = async () => {
     try {
-      const response = await axios.get('https://college-management-system-s6xa.onrender.com/Subject/AllSubjects');
+      const response = await axios.get('/Subject/AllSubjects');
       if (Array.isArray(response.data)) {
         const formattedSubjects = response.data.map((subject) => ({
           id: subject._id,
@@ -145,7 +145,7 @@ const AdminStudent = () => {
     try {
       // Note: The original code was deleting a Subject, which seems wrong for deleting attendance.
       // Assuming this is intended to delete a subject from the list, but keeping original logic for now with better error handling.
-      const response = await axios.delete(`https://college-management-system-s6xa.onrender.com/Subject/Subject/${id}`);
+      const response = await axios.delete(`/Subject/Subject/${id}`);
       if (response.status === 200) {
         setSubjectTodo((subjects) => subjects.filter((subject) => subject.id !== id));
         toast.success('Record deleted successfully');

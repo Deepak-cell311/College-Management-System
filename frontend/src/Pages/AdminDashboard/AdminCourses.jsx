@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Trash2, Plus, X, BookOpen, ChevronRight } from 'lucide-react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { ColorRing } from 'react-loader-spinner';
@@ -26,7 +26,7 @@ const AdminCourses = () => {
   const fetchCourses = async () => {
     setLoading(true);
     try {
-      const response = await axios.get('https://college-management-system-s6xa.onrender.com/Sclass/SclassList');
+      const response = await axios.get('/Sclass/SclassList');
       if (Array.isArray(response.data)) {
         setCourses(response.data);
         localStorage.setItem('courseTodo', JSON.stringify(response.data));
@@ -41,7 +41,7 @@ const AdminCourses = () => {
 
   const handleOnSubmitCourse = async (data) => {
     try {
-      const response = await axios.post('https://college-management-system-s6xa.onrender.com/Sclass/SclassCreate', {
+      const response = await axios.post('/Sclass/SclassCreate', {
         sclassName: data.courseName,
         sclassCode: data.courseCode,
       });
@@ -62,7 +62,7 @@ const AdminCourses = () => {
   const deleteCourse = async (id) => {
     if (!window.confirm("Are you sure you want to delete this course?")) return;
     try {
-      const response = await axios.delete(`https://college-management-system-s6xa.onrender.com/Sclass/Sclass/${id}`);
+      const response = await axios.delete(`/Sclass/Sclass/${id}`);
       if (response.status === 200) {
         setCourses(courses.filter((course) => course._id !== id));
         toast.success('Course deleted successfully');

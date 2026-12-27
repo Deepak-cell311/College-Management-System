@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import CanvasJSReact from '@canvasjs/react-charts';
 import { format } from 'date-fns';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Calendar, GraduationCap, PieChart, CheckCircle, XCircle } from 'lucide-react';
@@ -82,7 +82,7 @@ const CourseStudentDetail = () => {
     const fetchStudentData = async () => {
         setLoading(true);
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/Student/${studentTodo}`);
+            const response = await axios.get(`/Student/Student/${studentTodo}`);
             if (response.data) {
                 setStudentData([{
                     ...response.data,

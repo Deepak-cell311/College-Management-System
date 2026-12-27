@@ -1,3 +1,4 @@
+import { ADMIN_TOKEN_KEY } from "./adminApi";
 import 'react-toastify/dist/ReactToastify.css';
 import React, { lazy, Suspense, useEffect } from 'react'
 import AuthProvider, { useAuth } from './Context/authProvider.js';
@@ -91,22 +92,12 @@ const App = () => {
 
 // New component for admin routes
 const AdminRoutes = () => {
-  const { authUser } = useAuth()
-  const navigate = useNavigate()
-
+  const navigate = useNavigate();
+  const signedIn = Boolean(sessionStorage.getItem(ADMIN_TOKEN_KEY));
   useEffect(() => {
-    if (!authUser) {
-      navigate('/admin');
-      // return null;              // it causes an error which shows the ----->  useEffect must not return anything besides a function, which is used for clean-up. You returned null. If your effect does not require clean up, return undefined (or nothing).Uncaught TypeError: destroy is not a function
-      // return undefined
-      return undefined;           // optional
-    }
-  }, [authUser, navigate])
-
-  // if (!authUser) {
-  //   navigate('/adminLogin');
-  //   return null;
-  // }
+    if (!signedIn) navigate('/adminLogin', { replace: true });
+  }, [signedIn, navigate]);
+  if (!signedIn) return null;
 
   return (
       <Routes>

@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import axios from "axios";
+import { adminApi as axios, ADMIN_TOKEN_KEY, clearAdminSession } from "../../adminApi";
 
 const initialState = {
     // Auth state
@@ -28,7 +28,12 @@ export const adminLogin = createAsyncThunk(
     "admin/login",
     async (credentials, { rejectWithValue }) => {
         try {
-            const response = await axios.post("https://college-management-system-s6xa.onrender.com/Admin/AdminLogin", credentials);
+            const response = await axios.post("/Admin/AdminLogin", credentials);
+            if (!response.data?.admin?._id || !response.data?.token) {
+                return rejectWithValue("Invalid sign-in response");
+            }
+            sessionStorage.setItem(ADMIN_TOKEN_KEY, response.data.token);
+            localStorage.setItem("Admin", JSON.stringify(response.data.admin));
             return response.data;
         } catch (error) {
             if (error.response && error.response.data.message) {
@@ -50,7 +55,7 @@ const adminSlice = createSlice({
             state.token = null;
             state.isAuthenticated = false;
             state.profile = [];
-            localStorage.removeItem("Admin");
+            clearAdminSession();
         },
         clearError: (state) => {
             state.error = null;
@@ -67,23 +72,9 @@ const adminSlice = createSlice({
             .addCase(adminLogin.fulfilled, (state, action) => {
                 state.loading = false;
                 state.isAuthenticated = true;
-                // Assuming the response structure based on AdminLogin.jsx logic
-                // response.data has user details, sometimes nested in response.data.user
-
-                // Adjusting based on common patterns, but trusting payload directly first
-                // If API returns { user: {...}, ... }
-
-                if (action.payload.user) {
-                    state.profile = action.payload.user;
-                    state.username = action.payload.user.adminName || action.payload.user.email; // Fallback
-                } else {
-                    state.profile = action.payload;
-                }
-
-                // If token is returned
-                if (action.payload.token) {
-                    state.token = action.payload.token;
-                }
+                state.profile = action.payload.admin;
+                state.username = action.payload.admin.name;
+                state.token = action.payload.token;
             })
             // Login Rejected
             .addCase(adminLogin.rejected, (state, action) => {

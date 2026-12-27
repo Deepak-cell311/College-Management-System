@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { ColorRing } from 'react-loader-spinner'
 import { Search, Trash2 } from 'lucide-react';
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { adminApi as axios } from '../../adminApi';
 import { toast } from "react-toastify";
 
 
@@ -25,7 +25,7 @@ const AdminFees = () => {
 
     const deleteStudent = async (id) => {
         try {
-            await axios.delete(`https://college-management-system-s6xa.onrender.com/Student/Student/${id}`);
+            await axios.delete(`/Student/Student/${id}`);
             setStudentTodo((prev) => prev.filter((student) => student._id !== id));
             setFilteredStudents((prev) => prev.filter((student) => student._id !== id));
             toast.success("Student deleted successfully");

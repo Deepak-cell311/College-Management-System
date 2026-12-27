@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Trash2, Plus, X, Users, BookOpen, GraduationCap, DollarSign, ChevronRight } from 'lucide-react';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { ColorRing } from 'react-loader-spinner';
@@ -29,10 +29,10 @@ const CourseInformation = () => {
     setLoading(true);
     try {
       const [subjectsRes, studentsRes, teachersRes, feesRes] = await Promise.all([
-        axios.get('https://college-management-system-s6xa.onrender.com/Subject/AllSubjects'),
-        axios.get(`https://college-management-system-s6xa.onrender.com/Student/ClassStudents/${courseId}`),
-        axios.get('https://college-management-system-s6xa.onrender.com/Teacher/Teachers'),
-        axios.get(`https://college-management-system-s6xa.onrender.com/Fees/get-fees/${courseId}`)
+        axios.get('/Subject/AllSubjects'),
+        axios.get(`/Student/ClassStudents/${courseId}`),
+        axios.get('/Teacher/Teachers'),
+        axios.get(`/Fees/get-fees/${courseId}`)
       ]);
 
       if (Array.isArray(subjectsRes.data)) {
@@ -61,7 +61,7 @@ const CourseInformation = () => {
 
   const addSubjectData = async (data) => {
     try {
-      const response = await axios.post(`https://college-management-system-s6xa.onrender.com/Subject/SubjectCreate/${courseId}`, { ...data, courseId });
+      const response = await axios.post(`/Subject/SubjectCreate/${courseId}`, { ...data, courseId });
       setSubjectTodos(prev => [...prev, { ...response.data, courseId }]);
       reset();
       setIsModalOpen(false);
@@ -75,7 +75,7 @@ const CourseInformation = () => {
     if (!window.confirm(`Are you sure you want to delete this ${type}?`)) return;
     try {
       const endpoint = type === 'Subject' ? `Subject/Subject/${id}` : type === 'Student' ? `Student/Student/${id}` : `Teacher/Teacher/${id}`;
-      await axios.delete(`https://college-management-system-s6xa.onrender.com/${endpoint}`);
+      await axios.delete(`/${endpoint}`);
       
       if (type === 'Subject') setSubjectTodos(prev => prev.filter(item => item._id !== id));
       if (type === 'Student') setStudentTodos(prev => prev.filter(item => item._id !== id));
@@ -89,7 +89,7 @@ const CourseInformation = () => {
 
   const onSubmitFeesForm = async (data) => {
     try {
-      await axios.post(`https://college-management-system-s6xa.onrender.com/Fees/Fee`, { courseName, rows: data.rows });
+      await axios.post(`/Fees/Fee`, { courseName, rows: data.rows });
       toast.success("Fee data submitted successfully!");
       reset();
       fetchData();

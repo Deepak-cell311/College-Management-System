@@ -1,3 +1,4 @@
+import { clearAdminSession } from "../adminApi";
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 
@@ -24,7 +25,7 @@ export default function AuthProvider({ children }) {
 
   // Admin logout
   const logOut = () => {
-    localStorage.removeItem("Admin");
+    clearAdminSession();
     setAuthUser(null);
     toast.success("Logged out successfully!");
   };
@@ -42,11 +43,6 @@ export default function AuthProvider({ children }) {
     setAuthStudent(null);
   }
 
-  // Debugging output
-  useEffect(() => {
-    console.log('Auth User:', authUser);
-    console.log('Auth Teacher:', authTeacher);
-  }, [authUser, authTeacher]);
 
   return (
     <AuthContext.Provider value={{ authUser, setAuthUser, logOut, logOutTeacher, authTeacher, setAuthTeacher, authStudent, setAuthStudent, logoutStudent }}>

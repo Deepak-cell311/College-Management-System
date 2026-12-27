@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Trash2, Plus, X, Calendar, FileText, Type } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import axios from "axios";
+import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
 
 const Notice = () => {
@@ -26,7 +26,7 @@ const Notice = () => {
     const fetchNotices = async () => {
         setLoading(true);
         try {
-            const response = await axios.get('https://college-management-system-s6xa.onrender.com/Notice/NoticeList');
+            const response = await axios.get('/Notice/NoticeList');
             if (Array.isArray(response.data)) {
                 setNotices(response.data);
             } else {
@@ -42,7 +42,7 @@ const Notice = () => {
 
     const onSubmit = async (data) => {
         try {
-            const response = await axios.post("https://college-management-system-s6xa.onrender.com/Notice/NoticeCreate", data);
+            const response = await axios.post("/Notice/NoticeCreate", data);
             if (response.data) {
                 toast.success("Notice added successfully");
                 reset();
@@ -60,7 +60,7 @@ const Notice = () => {
     const deleteNotice = async (id) => {
         if (!window.confirm("Are you sure you want to delete this notice?")) return;
         try {
-            const response = await axios.delete(`https://college-management-system-s6xa.onrender.com/Notice/Notice/${id}`);
+            const response = await axios.delete(`/Notice/Notice/${id}`);
             if (response.status === 200) {
                 setNotices(notices.filter(n => n._id !== id));
                 toast.success("Notice deleted successfully");

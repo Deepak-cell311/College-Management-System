@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../Context/authProvider';
+import { useDispatch } from 'react-redux';
+import { logout } from '../../Redux/admin/adminSlice';
 
 const AdminDashBoard = () => {
     const [menu, setMenu] = useState(false);
     const navigate = useNavigate();
     const { logOut } = useAuth();
+    const dispatch = useDispatch();
     const location = useLocation();
 
     // Toggle Mobile Menu
@@ -14,6 +17,7 @@ const AdminDashBoard = () => {
     // Logout Handler
     const handleLogout = async () => {
         try {
+            dispatch(logout());
             await logOut();
             navigate('/dashboard');
         } catch (error) {
