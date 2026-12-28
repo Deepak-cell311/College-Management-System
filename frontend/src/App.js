@@ -59,7 +59,7 @@ const Resources = lazy(() => import("../src/Components/FooterPages/Resources.jsx
 const Support = lazy(() => import("../src/Components/FooterPages/Support.jsx"));
 const PrivacyPolicy = lazy(() => import("./Components/FooterPages/PrivacyPolicy.jsx"));
 const TermsOfService = lazy(() => import("./Components/FooterPages/TermsOfService.jsx"));
-const cookiepolicy = lazy(() => import("./Components/FooterPages/CookiePolicy.jsx"));
+
 
 const App = () => {
   return (

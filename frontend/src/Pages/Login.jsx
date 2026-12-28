@@ -8,9 +8,14 @@ const Welcome = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const { 
-      Engine, 
-      Render, Runner, Bodies, Composite, Mouse, MouseConstraint, Events } = window.Matter;
+    const {
+  Engine,
+  Render,
+  Bodies,
+  Composite,
+  Mouse,
+  MouseConstraint
+} = window.Matter;
 
     const engine = Engine.create();
     const render = Render.create({

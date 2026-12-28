@@ -5,7 +5,6 @@ const TeacherProfile = () => {
     const [teacherData, setTeacherData] = useState({});
     // const [isEditing, setIsEditing] = useState(false);
     // const [formData, setFormData] = useState({ name: '', email: '', role: '' });
-    const [loading, setLoading] = useState(true);
 
     // Fetch teacher ID from local storage
     const teacherId = JSON.parse(localStorage.getItem('Teacher'))?._id;
@@ -72,7 +71,7 @@ const TeacherProfile = () => {
     const [isUploading, setIsUploading] = useState(false)
     const [error, setError] = useState(null)
     const [success, setSuccess] = useState(null)
-    const [currentProfileImage, setCurrentProfileImage] = useState("/placeholder.svg?height=200&width=200")
+    const [, setCurrentProfileImage] = useState("/placeholder.svg?height=200&width=200");
     const fileInputRef = useRef(null)
     const [image, setImage] = useState([])
 
@@ -92,20 +91,11 @@ const TeacherProfile = () => {
     }, []);
     console.log("teacher id: ", teacherData._id)
 
-    const handleEditClick = () => {
-        setIsEditing(true);
-    };
 
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setFormData({ ...formData, [name]: value });
-    };
 
-    const handleSave = () => {
-        localStorage.setItem('Teacher', JSON.stringify(formData));
-        setTeacherData(formData);
-        setIsEditing(false);
-    };
+
+
+
 
     const handleSelectClick = () => {
         fileInputRef.current?.click()
@@ -225,13 +215,7 @@ const TeacherProfile = () => {
     }
 
     // Toggle edit mode
-    const toggleEditMode = () => {
-        setIsEditing(!isEditing)
-        // If canceling edit, reset any unsaved changes
-        if (isEditing) {
-            // Reset to original data (in a real app, you'd fetch from API)
-        }
-    }
+
 
     // Get role badge color
     const getRoleBadgeColor = (role) => {

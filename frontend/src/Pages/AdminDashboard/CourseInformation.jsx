@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Trash2, Plus, X, Users, BookOpen, GraduationCap, DollarSign, ChevronRight } from 'lucide-react';
+import { Trash2, Plus, X, Users, BookOpen, GraduationCap } from 'lucide-react';
 import { adminApi as axios } from '../../adminApi';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
@@ -14,7 +14,15 @@ const CourseInformation = () => {
   const [studentTodos, setStudentTodos] = useState([]);
   const [teacherData, setTeacherData] = useState([]);
   const [feesData, setFeesData] = useState([]);
-  const [rows, setRow] = useState([{ heads: "", semester1: "", semester2: "", semester3: "", semester4: "", semester5: "", semester6: "" }]);
+  const [rows] = useState([{
+  heads: "",
+  semester1: "",
+  semester2: "",
+  semester3: "",
+  semester4: "",
+  semester5: "",
+  semester6: ""
+}]);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,7 +33,7 @@ const CourseInformation = () => {
 
   const handleTabChange = (tab) => setActiveTab(tab);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const [subjectsRes, studentsRes, teachersRes, feesRes] = await Promise.all([
@@ -53,11 +61,11 @@ const CourseInformation = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [courseId]);
 
   useEffect(() => {
     if (courseId) fetchData();
-  }, [courseId]);
+  }, [courseId, fetchData]);
 
   const addSubjectData = async (data) => {
     try {

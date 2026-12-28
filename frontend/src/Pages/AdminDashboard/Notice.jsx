@@ -11,11 +11,10 @@ const Notice = () => {
     const [loading, setLoading] = useState(true);
 
     const {
-        handleSubmit,
-        register,
-        reset,
-        formState: { errors }
-    } = useForm();
+  handleSubmit,
+  register,
+  reset
+} = useForm();
 
     const onError = (errors) => {
         Object.values(errors).forEach(error => {

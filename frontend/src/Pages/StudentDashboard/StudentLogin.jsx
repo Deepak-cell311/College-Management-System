@@ -9,8 +9,10 @@ import { Asterisk } from 'lucide-react';
 
 const StudentLogin = () => {
   const navigate = useNavigate();
-  const { register, handleSubmit, formState: { errors } } = useForm();
-  const [showPassword, setShowPassword] = useState(false);
+  const {
+  register,
+  handleSubmit
+} = useForm();
   const [loading, setLoading] = useState(false);
 
   const handleOnSubmit = async (data) => {
@@ -46,9 +48,7 @@ const StudentLogin = () => {
       setLoading(false);
     }
   };
-  const handlePassword = () => {
-    setShowPassword(!showPassword);
-  };
+
   const onError = (errors) => {
     Object.values(errors).forEach(error => toast.error(error.message));
   };

@@ -1,22 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { Trash2, User, BookOpen, Calendar, GraduationCap, Plus, X, PieChart, BarChart } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useCallback } from 'react';
+import { User, Calendar, GraduationCap, Plus, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { adminApi as axios } from '../../adminApi';
 import { format } from 'date-fns';
 import CanvasJSReact from '@canvasjs/react-charts';
 import { useForm } from 'react-hook-form';
-import { ColorRing } from 'react-loader-spinner';
+
 
 const AdminStudent = () => {
   const CanvasJSChart = CanvasJSReact.CanvasJSChart;
   const [activeTab, setActiveTab] = useState("details");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [marksData, setMarksData] = useState([]);
-  const [subjectTodo, setSubjectTodo] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [, setSubjectTodo] = useState([]);
 
-  const navigate = useNavigate();
   const location = useLocation();
   const { showStudentData = {}, courseName, subjectData } = location.state || {};
 
@@ -109,7 +107,7 @@ const AdminStudent = () => {
     }
   };
 
-  const fetchMarksData = async () => {
+  const fetchMarksData = useCallback(async () => {
     try {
       const response = await axios.get(`/Student/Student/${showStudentData._id}`);
       if (response.data && response.data.examResult) {
@@ -118,9 +116,9 @@ const AdminStudent = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to fetch exam results");
     }
-  };
+  }, [showStudentData._id]);
 
-  const fetchSubjectData = async () => {
+  const fetchSubjectData = useCallback(async () => {
     try {
       const response = await axios.get('/Subject/AllSubjects');
       if (Array.isArray(response.data)) {
@@ -138,29 +136,16 @@ const AdminStudent = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to fetch subjects");
     }
-  };
+  }, []);
 
-  const deleteAttendance = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this record?")) return;
-    try {
-      // Note: The original code was deleting a Subject, which seems wrong for deleting attendance.
-      // Assuming this is intended to delete a subject from the list, but keeping original logic for now with better error handling.
-      const response = await axios.delete(`/Subject/Subject/${id}`);
-      if (response.status === 200) {
-        setSubjectTodo((subjects) => subjects.filter((subject) => subject.id !== id));
-        toast.success('Record deleted successfully');
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to delete record');
-    }
-  };
+
 
   useEffect(() => {
     if (showStudentData._id) {
       fetchMarksData();
       fetchSubjectData();
     }
-  }, [showStudentData._id]);
+  }, [showStudentData._id, fetchMarksData, fetchSubjectData]);
 
   if (!showStudentData._id) return <div className="min-h-screen bg-gray-900 text-white flex justify-center items-center">No student selected</div>;
 

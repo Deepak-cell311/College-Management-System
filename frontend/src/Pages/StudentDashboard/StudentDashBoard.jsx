@@ -6,7 +6,9 @@ import { toast } from 'react-toastify'
 const AdminDashBoard = () => {
     const [menu, setMenu] = useState(true)
     const navigate = useNavigate()
-    const { authStudent, setAuthStudent, logoutStudent } = useAuth()
+    const {
+  logoutStudent
+} = useAuth();
     const location = useLocation()
 
     const handleMenuBar = () => {

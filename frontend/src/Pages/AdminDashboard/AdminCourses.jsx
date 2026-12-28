@@ -13,11 +13,10 @@ const AdminCourses = () => {
   const navigate = useNavigate();
 
   const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm();
+  register,
+  handleSubmit,
+  reset
+} = useForm();
 
   const onError = (errors) => {
     Object.values(errors).forEach((error) => toast.error(error.message));

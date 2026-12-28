@@ -103,6 +103,7 @@ function BenefitCard({
                 >
                     <img
                         src={benefit.image}
+                        alt=""
                         width="640"
                         height="320"
                         loading="eager"

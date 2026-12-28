@@ -1,18 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Link as Notice } from 'lucide-react';
+
 import student from "../../assets/student.png"
 import courses from "../../assets/courses.png"
 import teacher from "../../assets/teachers.png"
 import fee from "../../assets/fee.png"
-import {
-    Bell,
-    BookOpen,
-    DollarSign,
-    GraduationCap,
-    Plus,
-    Users
-} from 'lucide-react';
+import { Bell, Plus } from 'lucide-react';
 
 import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';

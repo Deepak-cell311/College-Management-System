@@ -1,5 +1,5 @@
 import axios from 'axios';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 
 const TeacherAttendance = () => {
@@ -12,7 +12,7 @@ const TeacherAttendance = () => {
 
     const teacherId = JSON.parse(localStorage.getItem('Teacher'))?._id;
 
-    const getTeacherDetail = async () => {
+    const getTeacherDetail = useCallback(async () => {
         try {
             const response = await axios.get(`http://192.168.149.125:5000/Teacher/Teacher/${teacherId}`)
             console.log("fetch teacher data: ",response.data)
@@ -28,12 +28,12 @@ const TeacherAttendance = () => {
         } catch (error) {
             console.log(error)
         }
-    }
+    }, [teacherId]);
 
     console.log("subjectId: ", subjectId)
     console.log("classId: ", classId)
 
-    const fetchStudentData = async () => {
+    const fetchStudentData = useCallback(async () => {
         if (!classId) return; // Only proceed if classId is set
         try {
             const response = await axios.get(`http://192.168.149.125:5000/Student/ClassStudents/${classId}`);
@@ -52,18 +52,18 @@ const TeacherAttendance = () => {
         } catch (error) {
             console.error(error)
         }
-    };
+    }, [classId]);
 
     useEffect(() => {
         getTeacherDetail()
         // fetchStudentData();
-    }, []);
+    }, [getTeacherDetail]);
 
     useEffect(() => {
         if (classId) {
             fetchStudentData();
         }
-    }, [classId]);
+    }, [classId, fetchStudentData]);
 
     const handleAttendanceChange = (id) => {
         setStudentData((prevData) =>

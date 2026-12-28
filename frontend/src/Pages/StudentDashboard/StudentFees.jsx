@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { format } from 'date-fns'
+
 import React, { useEffect, useState } from 'react'
 import { ColorRing } from 'react-loader-spinner'
 import { toast } from 'react-toastify'
@@ -7,7 +7,7 @@ import { toast } from 'react-toastify'
 const StudentFees = () => {
 
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [error] = useState(null);
     const [feesData, setFeesData] = useState([])
 
     const ShowFeesData = async () => {

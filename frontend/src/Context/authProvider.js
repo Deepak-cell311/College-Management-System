@@ -1,5 +1,5 @@
 import { clearAdminSession } from "../adminApi";
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { toast } from 'react-toastify';
 
 export const AuthContext = createContext();

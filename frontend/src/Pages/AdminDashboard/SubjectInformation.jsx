@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Users, BookOpen, Calendar, CheckCircle, ArrowLeft } from 'lucide-react';
+import { Users, BookOpen, CheckCircle, ArrowLeft } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
@@ -38,7 +38,7 @@ const SubjectInformation = () => {
     });
   };
 
-  const fetchAllStudent = async () => {
+  const fetchAllStudent = useCallback(async () => {
     setLoading(true);
     try {
       // Fetch the student detail using the API call
@@ -62,11 +62,11 @@ const SubjectInformation = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [courseId]);
 
   useEffect(() => {
     if (courseId) fetchAllStudent();
-  }, [courseId]);
+  }, [courseId, fetchAllStudent]);
 
   if (!subjectTodo) return <div className="min-h-screen bg-gray-900 text-white flex justify-center items-center">No subject selected</div>;
 

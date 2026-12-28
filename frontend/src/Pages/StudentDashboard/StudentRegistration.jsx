@@ -115,10 +115,10 @@ const StudentRegistration = () => {
                     required: "Select your course",
                     minLength: { value: 2, message: "Course must be minimum 2 characters long" }
                   })} name="course" id="course" className=' cursor-pointer outline-none p-4 mb-3 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50'>
-                <option value="" aria-readonly aria-placeholder='Select your course'>Select Your Course</option>
+                <option value="">Select Your Course</option>
                 {course.map((course) => (
                   <option 
-                    value={course.sclassName} aria-readonly
+                    value={course.sclassName}
                     className='cursor-pointer outline-none p-4 mb-3 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50'
                   >{course.sclassName}</option>
                 ))}

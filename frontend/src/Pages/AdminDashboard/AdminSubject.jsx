@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2, BookOpen, Search, Filter, MoreVertical, Eye } from 'lucide-react';
+import { Trash2, BookOpen, Search, Eye } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';

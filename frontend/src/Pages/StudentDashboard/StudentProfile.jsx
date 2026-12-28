@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import axios from 'axios'
-import toast from 'react-hot-toast';
+
 
 const StudentProfile = () => {
     const [studentData, setStudentData] = useState({});
@@ -11,7 +11,7 @@ const StudentProfile = () => {
     const [isUploading, setIsUploading] = useState(false)
     const [error, setError] = useState(null)
     const [success, setSuccess] = useState(null)
-    const [currentProfileImage, setCurrentProfileImage] = useState("/placeholder.svg?height=200&width=200")
+    const [, setCurrentProfileImage] = useState("/placeholder.svg?height=200&width=200");
     const fileInputRef = useRef(null)
     const [image, setImage] = useState([])
 
@@ -29,20 +29,11 @@ const StudentProfile = () => {
     }, []);
     console.log("Studnet id: ", studentData._id)
 
-    const handleEditClick = () => {
-        setIsEditing(true);
-    };
 
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setFormData({ ...formData, [name]: value });
-    };
 
-    const handleSave = () => {
-        localStorage.setItem('Student', JSON.stringify(formData));
-        setStudentData(formData);
-        setIsEditing(false);
-    };
+
+
+
 
     const handleSelectClick = () => {
         fileInputRef.current?.click()
@@ -162,13 +153,7 @@ const StudentProfile = () => {
       }
 
     // Toggle edit mode
-    const toggleEditMode = () => {
-        setIsEditing(!isEditing)
-        // If canceling edit, reset any unsaved changes
-        if (isEditing) {
-            // Reset to original data (in a real app, you'd fetch from API)
-        }
-    }
+
 
     // Get role badge color
     const getRoleBadgeColor = (role) => {

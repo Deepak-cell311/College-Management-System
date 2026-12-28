@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 const PaymentPage = () => {
   const [fetchedCourseData, setFetchedCourseData] = useState([]);
   
-  const [amount, setAmount] = useState("");
+  const [amount] = useState("");
   // Load Razorpay script before using it
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
@@ -141,44 +141,11 @@ const PaymentPage = () => {
     }
   }
 
-  const showFeesDetail = async () => {
-    try {
-      const fetchFeesData = await axios.get(`https://college-management-system-s6xa.onrender.com/Fees/get-fees/`);
-      console.log("Response data: ", fetchFeesData);
-      if(fetchFeesData.status === 200 || fetchFeesData.status === 201 ){
-        setFetchedCourseData(fetchFeesData.data);
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to fetch fees detail');
-      console.log("Error: ", error)
-    }
-  }
-  const filteredCourses = coursesData
-    .filter(
-      (course) =>
-        course.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        course.code.toLowerCase().includes(searchTerm.toLowerCase()),
-    )
-    .filter((course) => {
-      if (activeTab === "all") return true
-      if (activeTab === "pending") return course.status === "Pending" || course.status === "Overdue"
-      if (activeTab === "paid") return course.status === "Paid"
-      return true
-    })
+
+
 
   // Get status color for badges
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "Paid":
-        return "bg-green-100 text-green-800"
-      case "Pending":
-        return "bg-yellow-100 text-yellow-800"
-      case "Overdue":
-        return "bg-red-100 text-red-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
-  }
+
   
   useEffect(() => {
     courseDataShow();

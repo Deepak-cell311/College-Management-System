@@ -194,3 +194,5 @@ For any inquiries, you can reach me at [deshdeepakbajpai8@gmail.com](mailto:desh
 
 ## Admin security update
 See [Admin destructive-action security, setup and test evidence](docs/admin-security-review.md).
+
+Build troubleshooting: [Strict CRA production-build remediation](docs/strict-frontend-build.md).

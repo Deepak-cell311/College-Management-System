@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import CanvasJSReact from '@canvasjs/react-charts';
 import { format } from 'date-fns';
 import { adminApi as axios } from '../../adminApi';
@@ -49,7 +49,7 @@ const TeacherAttendanceDetail = () => {
         }]
     };
 
-    const fetchTeacherData = async () => {
+    const fetchTeacherData = useCallback(async () => {
         setLoading(true);
         try {
             const response = await axios.get(`/Teacher/Teacher/${teacherId}`);
@@ -67,11 +67,11 @@ const TeacherAttendanceDetail = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [teacherId]);
 
     useEffect(() => {
         if (teacherId) fetchTeacherData();
-    }, [teacherId]);
+    }, [teacherId, fetchTeacherData]);
 
     if (!teacherId) return <div className="min-h-screen bg-gray-900 text-white flex justify-center items-center">No teacher selected</div>;
 

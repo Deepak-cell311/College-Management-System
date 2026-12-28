@@ -7,11 +7,11 @@ import axios from 'axios'
 
 const StudentHome = () => {
 
-    const [showNoticeTodo, setShowNoticeTodo] = useState([])
+    const [, setShowNoticeTodo] = useState([]);
     const [studentCount, setStudentCount] = useState(0);
     const [subjectCount, setSubjectCount] = useState(0);
-    const [teacherCount, setTeacherCount] = useState(0);
-    const [noticeList, setNoticeList] = useState([]);
+    const [, setTeacherCount] = useState(0);
+    const [, setNoticeList] = useState([]);
 
     // Count number of Subject
     const fetchSubjectCount = async () => {

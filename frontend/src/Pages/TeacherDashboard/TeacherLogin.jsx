@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import logo from "../../assets/logo.jpg";
 import dams from "../../assets/dams.jpg";
@@ -9,8 +9,10 @@ import { Asterisk } from 'lucide-react';
 
 const TeacherLogin = () => {
   const navigate = useNavigate();
-  const { register, handleSubmit, formState: { errors } } = useForm();
-  const [showPassword, setShowPassword] = useState(false);
+  const {
+  register,
+  handleSubmit
+} = useForm();
 
   const handleOnSubmit = async (data) => {
     try {
@@ -43,9 +45,7 @@ const TeacherLogin = () => {
       }
     }
   };
-  const handlePassword = () => {
-    setShowPassword(!showPassword);
-  };
+
   const onError = (errors) => {
     Object.values(errors).forEach(error => toast.error(error.message));
   };

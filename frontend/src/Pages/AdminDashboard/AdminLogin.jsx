@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom'
 import logo from "../../assets/logo.jpg"
 import dams from "../../assets/dams.jpg"
@@ -14,10 +14,9 @@ const AdminForm = () => {
   const { loading, error, isAuthenticated, profile } = useSelector(state => state.admin);
 
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm()
+  register,
+  handleSubmit
+} = useForm();
 
   useEffect(() => {
     if (isAuthenticated) {

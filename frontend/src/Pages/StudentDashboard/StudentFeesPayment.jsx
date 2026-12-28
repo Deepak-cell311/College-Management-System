@@ -6,65 +6,12 @@ import { toast } from "react-toastify"
 const StudentFeesPayment = () => {
 
 
-    const coursesData = [
-        {
-            id: 1,
-            code: "CS101",
-            name: "Introduction to Computer Science",
-            credits: 3,
-            fee: 1200,
-            status: "Paid",
-            dueDate: "2023-09-15",
-            paymentDate: "2023-09-10",
-        },
-        {
-            id: 2,
-            code: "MATH201",
-            name: "Calculus II",
-            credits: 4,
-            fee: 1500,
-            status: "Pending",
-            dueDate: "2023-09-20",
-            paymentDate: null,
-        },
-        {
-            id: 3,
-            code: "ENG102",
-            name: "English Composition",
-            credits: 3,
-            fee: 1000,
-            status: "Paid",
-            dueDate: "2023-09-10",
-            paymentDate: "2023-09-05",
-        },
-        {
-            id: 4,
-            code: "PHYS101",
-            name: "Physics I",
-            credits: 4,
-            fee: 1500,
-            status: "Overdue",
-            dueDate: "2023-09-01",
-            paymentDate: null,
-        },
-        {
-            id: 5,
-            code: "CHEM101",
-            name: "Chemistry I",
-            credits: 4,
-            fee: 1500,
-            status: "Pending",
-            dueDate: "2023-09-25",
-            paymentDate: null,
-        },
-    ]
+
     /*====================================================[Fees Payment]======================================================*/
 
-    const [selectedCourse, setSelectedCourse] = useState(null)
     const [searchTerm, setSearchTerm] = useState("")
-    const [fetchedCourseData, setFetchedCourseData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [, setFetchedCourseData] = useState([]);
+    const [, setLoading] = useState(true);
     const [feesData, setFeesData] = useState([])
     // const [activeTab, setActiveTab] = useState("all")
 
@@ -106,7 +53,7 @@ const StudentFeesPayment = () => {
 
     /*======================================================[RazorPay Implementation]====================================================== */
 
-    const [amount, setAmount] = useState("");
+    const [, setAmount] = useState("");
     // Load Razorpay script before using it
     const loadRazorpayScript = () => {
         return new Promise((resolve) => {

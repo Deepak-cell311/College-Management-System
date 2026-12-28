@@ -5,7 +5,9 @@ import { useAuth } from '../../Context/authProvider'
 const TeacherDashboard = () => {
     const [menu, setMenu] = useState(true);
     const navigate = useNavigate()
-    const { authTeacher, setAuthTeacher, logOutTeacher } = useAuth();
+    const {
+  logOutTeacher
+} = useAuth();
     const location = useLocation()
 
 

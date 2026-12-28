@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import logo from "../assets/logo.jpg"
 import dams from "../assets/dams.jpg"
 import { useForm } from 'react-hook-form';
@@ -7,21 +6,17 @@ import { toast } from "react-toastify"
 
 
 const Register = () => {
-  const navigate = useNavigate()
-  const [showPassword, setShowPassword] = useState(false)
+  const [showPassword] = useState(false);
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm()
+  register,
+  handleSubmit
+} = useForm();
 
   const handleOnSubmitAdmin = (data) => {
     console.log(data);
   }
 
-  const handlePassword = () => {
-    setShowPassword(!showPassword)
-  }
+
 
   const handleRegister = () => {
     // navigate("/login")
