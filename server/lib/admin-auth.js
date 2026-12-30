@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const {matchesCredential} = require("./credential-security");
 const Admin = require("../models/AdminModel/adminSchema");
 
 const validId = (id) => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
@@ -19,8 +20,9 @@ async function requireAdmin(req, res, next) {
     }
     if (claims.role !== "admin") return res.status(403).json({ message: "Admin access required" });
     try {
-        const admin = await Admin.findById(claims.sub).select("_id");
+        const admin = await Admin.findById(claims.sub).select("_id password");
         if (!admin) return res.status(401).json({ message: "Admin account no longer exists" });
+        if (!matchesCredential(claims,admin,secret)) return res.status(401).json({message:"Sign-in expired. Sign in again."});
         req.adminId = String(admin._id);
         return next();
     } catch {

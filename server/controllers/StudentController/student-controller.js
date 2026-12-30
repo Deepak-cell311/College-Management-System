@@ -5,7 +5,7 @@ const bcrypt = require('bcryptjs');
 const Student = require('../../models/StudentModel/studentSchema.js');
 const Subject = require('../../models/TeacherModel/subjectSchema.js');
 const Sclass = require('../../models/StudentModel/sclassSchema.js');
-const jwt = require("jsonwebtoken")
+const {validLoginPassword,validNewPassword,matchesPassword,signIdentity,admitLogin}=require("../../lib/credential-security");
 
 const {validId} = require("../../lib/member-auth");
 const scalar = (v,max=120) => typeof v === "string" && v.trim().length > 0 && v.length <= max;
@@ -14,7 +14,8 @@ const validRoll = v => (typeof v === "number" || (typeof v === "string" && /^\d+
 const studentRegister = async (req, res) => {
     try {
         const {name, rollNum, password, course} = req.body || {};
-        if (!scalar(name) || !validRoll(rollNum) || !scalar(password,72) || password.length < 8 || Buffer.byteLength(password)>72 || !scalar(course)) return res.status(400).json({message:"Invalid registration details"});
+        if (!validNewPassword(password)) return res.status(400).json({message:"New passwords need 12 characters, up to 72 UTF-8 bytes."});
+        if (!scalar(name) || !validRoll(rollNum) || !scalar(course)) return res.status(400).json({message:"Invalid registration details"});
         const sclassobj = await Sclass.findOne({ sclassName: course });
         if (!sclassobj) {
             return res.status(400).json({ message: 'Class not exists' });
@@ -34,31 +35,32 @@ const studentRegister = async (req, res) => {
             sclassName: sclassobj._id,
         });
         let result = await student.save();
-        // result.password = undefined;
         res.send(result);
-    } catch (err) {
-        res.status(500).json(err);
+    } catch {
+        res.status(500).json({message:"Registration failed"});
     }
 };
 
 const studentLogIn = async (req, res) => {
     const {name, rollNum, password} = req.body || {};
     res.set("Cache-Control","no-store");
-    if (!scalar(name) || !validRoll(rollNum) || !scalar(password,72) || Buffer.byteLength(password)>72) return res.status(400).json({message:"Invalid credentials"});
+    if (!scalar(name) || !validRoll(rollNum) || !validLoginPassword(password)) return res.status(400).json({message:"Invalid credentials"});
     const secret = process.env.JWT_SECRET;
     if (!secret || secret.length < 32) return res.status(503).json({message:"Authentication unavailable"});
+    const release=admitLogin(res,"student",[String(Number(rollNum)),name.trim().toLowerCase()]);
+    if (!release) return;
     try {
         const candidates = await Student.find({rollNum:Number(rollNum),name:name.trim()}).limit(2);
-        if (candidates.length !== 1 || !await bcrypt.compare(password,candidates[0].password)) return res.status(401).json({message:"Invalid credentials"});
+        if (!await matchesPassword(password,candidates.length===1?candidates[0]:null)) return res.status(401).json({message:"Invalid credentials"});
         const student = await candidates[0].populate("sclassName","sclassName");
         const safeStudent = student.toJSON();
         delete safeStudent.examResult;
         delete safeStudent.attendance;
-        const token = jwt.sign({sub:String(student._id),role:"student"},secret,{algorithm:"HS256",expiresIn:"1h"});
+        const token=signIdentity("student",student,secret);
         return res.status(200).json({message:"Login successful",student:safeStudent,token});
     } catch {
         return res.status(503).json({message:"Authentication unavailable"});
-    }
+    } finally {release();}
 };
 
 const getStudents = async (req, res) => {
@@ -161,19 +163,25 @@ const deleteStudentsByClass = async (req, res) => {
     }
 };
 
-const updateStudent = async (req, res) => {
+// Administrative profile correction or credential reset only. Class/roll,
+// grades, attendance, role and image fields use their dedicated workflows.
+const updateStudent = async (req,res) => {
+    const body=req.body;
+    if (!validId(req.params.id) || !body || typeof body!=="object" || Array.isArray(body) ||
+        !Object.keys(body).length || Object.keys(body).some(key=>!["name","password"].includes(key)) ||
+        (Object.hasOwn(body,"name") && !scalar(body.name)) ||
+        (Object.hasOwn(body,"password") && !validNewPassword(body.password))) {
+        return res.status(400).json({message:"Only a valid name or new password may be changed; new passwords need 12 characters, up to 72 UTF-8 bytes."});
+    }
     try {
-        if (req.body.password) {
-            const salt = await bcrypt.genSalt(10)
-            req.body.password = await bcrypt.hash(req.body.password, salt)
-        }
-        let result = await Student.findByIdAndUpdate(req.params.id,
-            { $set: req.body },
-            { returnDocument: 'after' })
-        result.password = undefined;
-        res.send(result)
-    } catch (err) {
-        res.status(500).json(err);
+        const update={};
+        if (Object.hasOwn(body,"name")) update.name=body.name.trim();
+        if (Object.hasOwn(body,"password")) update.password=await bcrypt.hash(body.password,10);
+        const result=await Student.findByIdAndUpdate(req.params.id,{$set:update},{returnDocument:"after",runValidators:true});
+        if (!result) return res.status(404).json({message:"Student not found"});
+        return res.json(result);
+    } catch {
+        return res.status(503).json({message:"Student update unavailable"});
     }
 };
 

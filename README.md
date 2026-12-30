@@ -183,3 +183,6 @@ Signed-in students can record and review a persistent **simulated** fee snapshot
 
 ### API production readiness and security
 The pending release candidate validates startup configuration and database readiness, bounds authenticated profile image uploads, and uses a fixed backend dependency graph. The backend and current Vite frontend dependency audits are clear as of the documented scans; this is not a security certification. The prior CRA graph had 77 known findings. See [production readiness, exact setup, QA and deployment gates](docs/production-readiness-qa.md). This candidate is not yet deployed to production.
+
+### Credential safety (beta)
+Sign-in now rejects passwords beyond bcrypt's 72 UTF-8-byte boundary. New student/teacher credentials and administrator-issued student resets require 12 characters minimum, up to 72 bytes. One-hour signed tokens are tied to the current stored credential, so users with a changed password or tokens from before this upgrade need to sign in again. Login limiting is process-local, not a distributed production abuse control. See [credential security QA](docs/credential-security-qa.md) for actual test results, enrollment/API scope and coordinated release requirements.

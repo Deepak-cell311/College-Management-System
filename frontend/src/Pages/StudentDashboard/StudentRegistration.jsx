@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { adminApi as axios } from "../../adminApi";
 import { toast } from 'react-toastify';
 import { Asterisk } from 'lucide-react';
+import {newPasswordValidation} from "../../credentialPolicy";
 
 const StudentRegistration = () => {
   const navigate = useNavigate();
@@ -126,16 +127,16 @@ const StudentRegistration = () => {
               <input
                 {...register('password', {
                   required: "Password is required",
-                  minLength: { value: 8, message: "Password must be minimum 8 characters long" }
+                  validate: newPasswordValidation
                 })}
-                type="text"
+                type="password" autoComplete="new-password"
                 name='password'
                 id='password'
                 placeholder='Password'
                 className='outline-none p-4 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50' />
             </div>
 
-            <button className='bg-cyan-500 hover:bg-cyan-700 text-white mt-5 mb-1 py-4 font-bold w-full'>{loading ? "Registering..." : "Register"}</button>
+            <button disabled={loading} className='bg-cyan-500 hover:bg-cyan-700 text-white mt-5 mb-1 py-4 font-bold w-full'>{loading ? "Registering..." : "Register"}</button>
             <Link to="/StudentLogin" className='text-xl italic font-light'>Already have an account? <u className='font-sans'>Login Here</u></Link>
           </form>
         </div>

@@ -281,3 +281,72 @@ test("deleted identities invalidate an existing signed token",async()=>{
 });
 
 test("unverified real payments fail closed, even for signed-in member",async()=>{for(const route of ["create-order","verify-payment"]) assert.equal((await call("/payment/"+route,"POST",{amount:100},teacherToken)).status,503);});
+
+test("real bcrypt rejects oversized UTF-8 input and enrollment without storing a truncated password",async()=>{
+    const exact="é".repeat(36),oversize=exact+"x";
+    const a=await Admin.create({name:"Fictional boundary",email:"boundary@example.invalid",password:await bcrypt.hash(exact,4)});
+    assert.equal((await call("/Admin/AdminLogin","POST",{email:a.email,password:oversize})).status,400);
+    const ok=await call("/Admin/AdminLogin","POST",{email:a.email,password:exact});
+    assert.equal(ok.status,200);
+    assert.equal((await call("/Admin/Admin/"+id(a),"GET",undefined,ok.body.token)).status,200);
+    assert.equal(ok.body.admin.password,undefined);
+    assert.equal((await call("/Student/StudentLogin","POST",{name:student3.name,rollNum:student3.rollNum,password:oversize})).status,400);
+    assert.equal((await call("/Teacher/TeacherLogin","POST",{email:teacher.email,password:oversize})).status,400);
+    const n=await Student.countDocuments();
+    for(const password of [oversize,"too-short"]){
+        assert.equal((await call("/Student/StudentReg","POST",{name:"Fictional invalid",rollNum:199,password,course:cl1.sclassName},adminToken)).status,400);
+        assert.equal((await call("/Teacher/TeacherReg","POST",{name:"Fictional invalid",email:"invalid@example.invalid",password,teacherSubject:sub1.subName,teacherSclass:cl1.sclassName},adminToken)).status,400);
+    }
+    assert.equal(await Student.countDocuments(),n);
+    assert.equal(await Teacher.countDocuments({email:"invalid@example.invalid"}),0);
+});
+
+test("student password reset rejects uncontrolled fields, revokes old tokens and keeps role data",async()=>{
+    const login=await call("/Student/StudentLogin","POST",{name:student3.name,rollNum:student3.rollNum,password:pass});
+    assert.equal(login.status,200);
+    const route="/Student/Student/"+id(student3);
+    const original=(await Student.findById(student3._id)).toObject();
+    for(const body of [{password:"é".repeat(36)+"x"},{password:"short"},{password:{"$ne":""}},{role:"Admin"},{sclassName:cl1._id},{attendance:[{}]},{name:""}]){
+        assert.equal((await call(route,"PUT",body,adminToken)).status,400);
+    }
+    assert.deepEqual((await Student.findById(student3._id)).toObject(),original);
+    assert.equal((await call(route,"PUT",{name:"Fictional Three updated"},adminToken)).status,200);
+    assert.equal((await call(route,"GET",undefined,login.body.token)).status,200);
+    const valid="fictional-new-password-32";
+    const changed=await call(route,"PUT",{password:valid},adminToken);
+    assert.equal(changed.status,200);assert.equal(changed.body.password,undefined);
+    assert.equal((await call(route,"GET",undefined,login.body.token)).status,401);
+    const oldSigned=jwt.sign({sub:id(student3),role:"student"},secret,{algorithm:"HS256",expiresIn:"1h"});
+    assert.equal((await call(route,"GET",undefined,oldSigned)).status,401);
+    const newName="Fictional Three updated";
+    assert.equal((await call("/Student/StudentLogin","POST",{name:newName,rollNum:student3.rollNum,password:pass})).status,401);
+    const fresh=await call("/Student/StudentLogin","POST",{name:newName,rollNum:student3.rollNum,password:valid});
+    assert.equal(fresh.status,200);
+    assert.equal((await call(route,"GET",undefined,fresh.body.token)).status,200);
+    const stored=await Student.findById(student3._id);
+    assert.equal(await bcrypt.compare(valid,stored.password),true);
+    assert.equal(String(stored.sclassName),String(original.sclassName));
+    assert.equal(stored.rollNum,original.rollNum);
+    assert.equal(stored.role,original.role);
+});
+
+test("all roles recheck credential version and shared limiter rejects spoofed retry headers",async(t)=>{
+    const adminId=jwt.verify(adminToken,secret).sub;
+    await Admin.updateOne({_id:adminId},{$set:{password:await bcrypt.hash("fictional-admin-reset",4)}});
+    assert.equal((await call("/Admin/Admin/"+adminId,"GET",undefined,adminToken)).status,401);
+    await Teacher.updateOne({_id:teacher._id},{$set:{password:await bcrypt.hash("fictional-teacher-reset",4)}});
+    assert.equal((await call("/Teacher/Teacher/"+id(teacher),"GET",undefined,teacherToken)).status,401);
+    // Freeze Date for the quota exercise so a wall-clock window rollover cannot
+    // split the same batch. Earlier successful sign-ins consume fewer than 30.
+    t.mock.timers.enable({apis:["Date"],now:Date.now()});
+    // Fake forwarding headers do not vary keys.
+    const attempt=async(i)=>fetch(base+"/Admin/AdminLogin",{method:"POST",headers:{"Content-Type":"application/json","X-Forwarded-For":"192.0.2."+((i%250)+1)},body:JSON.stringify({email:i%2?"  MISSING@example.invalid  ":"missing@example.invalid",password:"wrong"})});
+    for(let i=0;i<8;i++) assert.equal((await attempt(i)).status,401);
+    const denied=await attempt(8);
+    assert.equal(denied.status,429); assert.ok(Number(denied.headers.get("retry-after"))>0);
+    assert.equal(denied.headers.get("cache-control"),"no-store");
+    // Repeated identity denials count toward the shared global budget without
+    // allocating new identifiers; another role is denied after exhaustion.
+    for(let i=9;i<130;i++) assert.equal((await attempt(i)).status,429);
+    assert.equal((await call("/Teacher/TeacherLogin","POST",{email:teacher.email,password:"fictional-teacher-reset"})).status,429);
+});

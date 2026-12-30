@@ -3,11 +3,12 @@ const bcrypt = require('bcryptjs');
 const Teacher = require('../../models/TeacherModel/teacherSchema.js');
 const Subject = require('../../models/TeacherModel/subjectSchema.js');
 const Sclass = require("../../models/StudentModel/sclassSchema.js")
-const jwt = require("jsonwebtoken");
+const {validLoginPassword,validNewPassword,matchesPassword,signIdentity,admitLogin}=require("../../lib/credential-security");;
 
 const teacherRegister = async (req, res) => {
     const { name, email, password, teacherSubject, teacherSclass } = req.body || {};
-    if (![name,email,password,teacherSubject,teacherSclass].every(v=>typeof v==="string" && v.trim() && v.length<=254) || password.length<8 || Buffer.byteLength(password)>72) return res.status(400).json({message:"Invalid registration details"});
+    if (!validNewPassword(password)) return res.status(400).json({message:"New passwords need 12 characters, up to 72 UTF-8 bytes."});
+    if (![name,email,teacherSubject,teacherSclass].every(v=>typeof v==="string" && v.trim() && v.length<=254)) return res.status(400).json({message:"Invalid registration details"});
 
     try {
         const salt = await bcrypt.genSalt(10);
@@ -31,27 +32,28 @@ const teacherRegister = async (req, res) => {
             res.send(result);
         }
     } catch (error) {
-        console.error("Error in studentAttendance:", error);
-        res.status(500).json({ message: 'Internal Server Error', error: error.message });
+        res.status(500).json({message:"Registration failed"});
     }
 };
 
 const teacherLogIn = async (req,res) => {
     const {email,password}=req.body || {};
     res.set("Cache-Control","no-store");
-    if (typeof email!=="string" || !email.trim() || email.length>254 || typeof password!=="string" || !password.length || Buffer.byteLength(password)>72) return res.status(400).json({message:"Invalid credentials"});
+    if (typeof email!=="string" || !email.trim() || email.length>254 || !validLoginPassword(password)) return res.status(400).json({message:"Invalid credentials"});
     const secret=process.env.JWT_SECRET;
     if (!secret || secret.length<32) return res.status(503).json({message:"Authentication unavailable"});
+    const release=admitLogin(res,"teacher",[email.trim().toLowerCase()]);
+    if (!release) return;
     try {
         const teacher = await Teacher.findOne({email:email.trim()});
-        if (!teacher || !await bcrypt.compare(password,teacher.password)) return res.status(401).json({message:"Invalid credentials"});
+        if (!await matchesPassword(password,teacher)) return res.status(401).json({message:"Invalid credentials"});
         await teacher.populate("teachSubject","subName sessions");
         await teacher.populate("teachSclass","sclassName");
-        const token=jwt.sign({sub:String(teacher._id),role:"teacher"},secret,{algorithm:"HS256",expiresIn:"1h"});
+        const token=signIdentity("teacher",teacher,secret);
         return res.json({teacher:teacher.toJSON(),token});
     } catch {
         return res.status(503).json({message:"Authentication unavailable"});
-    }
+    } finally {release();}
 };
 
 const getTeachers = async (req, res) => {

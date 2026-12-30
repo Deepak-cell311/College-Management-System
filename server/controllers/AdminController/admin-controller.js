@@ -1,7 +1,7 @@
 const { uploadProfile } = require("../../lib/profile-upload");
 const dotenv = require('dotenv');
 dotenv.config();
-const bcrypt = require('bcryptjs');
+const {validLoginPassword,matchesPassword,signIdentity,admitLogin}=require('../../lib/credential-security');
 const Admin = require('../../models/AdminModel/adminSchema.js');
 const Sclass = require('../../models/StudentModel/sclassSchema.js');
 const Student = require('../../models/StudentModel/studentSchema.js');
@@ -10,7 +10,6 @@ const Subject = require('../../models/TeacherModel/subjectSchema.js');
 const Notice = require('../../models/AdminModel/noticeSchema.js');
 const Complain = require('../../models/StudentModel/complainSchema.js');
 const cloudinary = require('cloudinary').v2;
-const jwt = require("jsonwebtoken");
 
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -19,28 +18,23 @@ cloudinary.config({
 });
 
 const adminLogIn = async (req, res) => {
+    const {email,password}=req.body || {};
+    res.set("Cache-Control","no-store");
+    if (typeof email!=="string" || !email.trim() || email.length>254 || !validLoginPassword(password))
+        return res.status(400).json({message:"Invalid credentials"});
+    const secret=process.env.JWT_SECRET;
+    if (!secret || secret.length<32) return res.status(503).json({message:"Authentication unavailable"});
+    const release=admitLogin(res,"admin",[email.trim().toLowerCase()]);
+    if (!release) return;
     try {
-        const { email, password } = req.body;
-        if (typeof email !== "string" || typeof password !== "string" ||
-            !email.trim() || email.length > 254 || !password || password.length > 128) {
-            return res.status(400).json({ message: "Email and password are required" });
-        }
-        const secret = process.env.JWT_SECRET;
-        if (!secret || secret.length < 32) return res.status(503).json({ message: "Authentication unavailable" });
-        const admin = await Admin.findOne({ email: email.trim() });
-        if (!admin || !await bcrypt.compare(password, admin.password)) {
-            return res.status(401).json({ message: "Invalid credentials" });
-        }
-        admin.password = undefined;
-        const token = jwt.sign(
-            { sub: String(admin._id), role: "admin" },
-            secret,
-            { algorithm: "HS256", expiresIn: "1h" }
-        );
-        return res.status(200).json({ admin, token });
-    } catch (error) {
-        return res.status(500).json({ message: "Server error" });
-    }
+        const admin=await Admin.findOne({email:email.trim()});
+        if (!await matchesPassword(password,admin)) return res.status(401).json({message:"Invalid credentials"});
+        const token=signIdentity("admin",admin,secret);
+        admin.password=undefined;
+        return res.json({admin,token});
+    } catch {
+        return res.status(503).json({message:"Authentication unavailable"});
+    } finally { release(); }
 }
 const getAdminDetail = async (req, res) => {
     try {

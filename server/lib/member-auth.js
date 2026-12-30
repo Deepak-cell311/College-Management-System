@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const {matchesCredential} = require("./credential-security");
 const Admin = require("../models/AdminModel/adminSchema");
 const Student = require("../models/StudentModel/studentSchema");
 const Teacher = require("../models/TeacherModel/teacherSchema");
@@ -22,8 +23,9 @@ function requireMember(...allowedRoles) {
         }
         if (!allowedRoles.includes(claims.role)) return deny(res);
         try {
-            const account = await models[claims.role].findById(claims.sub).select("_id sclassName teachSclass teachSubject");
+            const account = await models[claims.role].findById(claims.sub).select("_id password sclassName teachSclass teachSubject");
             if (!account) return res.status(401).json({message:"Account no longer exists"});
+            if (!matchesCredential(claims,account,secret)) return res.status(401).json({message:"Sign-in expired. Sign in again."});
             req.member = {role:claims.role, id:String(account._id), classId:String(account.sclassName || account.teachSclass || ""), subjectId:String(account.teachSubject || "")};
             return next();
         } catch {

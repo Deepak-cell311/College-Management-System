@@ -28,7 +28,7 @@ before(async () => {
     patch(Admin, "findOne", async ({email}) => email === admin.email ? {...admin} : null);
     patch(Admin, "findById", id => {
         const query = Promise.resolve(id === ID ? {...admin} : null);
-        query.select = () => Promise.resolve(id === ID ? {_id: ID} : null);
+        query.select = () => Promise.resolve(id === ID ? {_id: ID,password:admin.password} : null);
         return query;
     });
     patch(Admin, "findByIdAndUpdate", async (id, update) => {
