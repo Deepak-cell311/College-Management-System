@@ -4,6 +4,7 @@ const Admin = require("../models/AdminModel/adminSchema");
 const validId = (id) => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
 
 async function requireAdmin(req, res, next) {
+    res.set("Cache-Control", "no-store");
     const header = req.get("Authorization") || "";
     const match = /^Bearer ([^\s]+)$/.exec(header);
     const secret = process.env.JWT_SECRET;

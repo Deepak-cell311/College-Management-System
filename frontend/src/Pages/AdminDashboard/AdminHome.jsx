@@ -72,6 +72,7 @@ const AdminHome = () => {
                     <h1 className="text-3xl font-bold text-gray-100">Dashboard Overview</h1>
                 </div>
 
+                <div className="flex flex-wrap gap-4"><Link className="bg-blue-700 px-4 py-2 rounded" to="/StudentRegistration">Enroll student</Link><Link className="bg-blue-700 px-4 py-2 rounded" to="/teacherRegister">Enroll teacher</Link></div>
                 {/* Stats Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <StatCard

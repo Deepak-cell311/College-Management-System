@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import logo from "../../assets/logo.jpg";
 import dams from "../../assets/dams.jpg";
 import { useForm } from 'react-hook-form';
-import axios from 'axios';
+import { adminApi as axios } from "../../adminApi";
 import { toast } from 'react-toastify';
 import { Asterisk } from 'lucide-react';
 
@@ -14,26 +14,25 @@ const StudentRegistration = () => {
   const [loading, setLoading] = useState(false)
 
   const handleOnSubmit = async (data) => {
-    console.log(data)
+
 
     try {
       setLoading(true)
-      const response = await axios.post("https://college-management-system-s6xa.onrender.com/Student/StudentReg", {
+      const response = await axios.post("/Student/StudentReg", {
         name: data.name,
         rollNum: data.rollNum,
         password: data.password,
         course: data.course,
       });
-      console.log(response.data)
 
-      if (response.data) {
+
+      if (response.data?._id) {
         toast.success('Registration successful.');
-        navigate("/StudentLogin");
+        navigate("/admin/home");
       } else {
         toast.error(response.data.message);
       }
     } catch (error) {
-      console.log(error)
       if (error.response) {
         toast.error(error.response.data.message);
       } else {
@@ -46,14 +45,13 @@ const StudentRegistration = () => {
 
   const getCourse = async () => {
     try {
-      const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Sclass/SclassList`)
-      console.log("response data: ", response)
+      const response = await axios.get(`/Sclass/SclassList`)
+
       if (response.status === 200 || response.status === 201) {
-        setCourse(response.data)
+        setCourse(Array.isArray(response.data) ? response.data : [])
       }
     } catch (error) {
-      toast.error(error)
-      console.error(error)
+      toast.error("Unable to load courses")
     }
   }
 
@@ -117,7 +115,7 @@ const StudentRegistration = () => {
                   })} name="course" id="course" className=' cursor-pointer outline-none p-4 mb-3 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50'>
                 <option value="">Select Your Course</option>
                 {course.map((course) => (
-                  <option 
+                  <option
                     value={course.sclassName}
                     className='cursor-pointer outline-none p-4 mb-3 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50'
                   >{course.sclassName}</option>

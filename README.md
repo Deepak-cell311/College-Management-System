@@ -196,3 +196,6 @@ For any inquiries, you can reach me at [deshdeepakbajpai8@gmail.com](mailto:desh
 See [Admin destructive-action security, setup and test evidence](docs/admin-security-review.md).
 
 Build troubleshooting: [Strict CRA production-build remediation](docs/strict-frontend-build.md).
+
+### Role-boundary candidate and QA
+The pending security candidate requires separate signed student/teacher/admin sessions. Administrators enroll student/teacher accounts from Admin Home; student access is scoped to their own records and class, and teachers mark attendance for their assigned subject and class only. Real online payments are disabled while a reconciled billing flow is unfinished. For exact local setup, verification, known limitations and deployment gates, see [Role-boundary QA](docs/member-role-qa.md). This is not a claim that the production host runs the candidate.

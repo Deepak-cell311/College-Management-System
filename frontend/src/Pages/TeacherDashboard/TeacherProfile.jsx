@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import axios from 'axios';
+import { teacherApi as axios } from "../../memberApi";
 
 const TeacherProfile = () => {
     const [teacherData, setTeacherData] = useState({});
@@ -7,9 +7,6 @@ const TeacherProfile = () => {
     // const [formData, setFormData] = useState({ name: '', email: '', role: '' });
 
     // Fetch teacher ID from local storage
-    const teacherId = JSON.parse(localStorage.getItem('Teacher'))?._id;
-    console.log("Teacher ID: ", teacherId);
-    console.log("teacherData: ", teacherData)
 
 
     // useEffect(() => {
@@ -21,7 +18,7 @@ const TeacherProfile = () => {
     //         }
 
     //         try {
-    //             const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Teacher/Teacher/${teacherId}`);
+    //             const response = await axios.get(`/Teacher/Teacher/${teacherId}`);
     //             console.log("Tecaher response: ", response.data)
     //             if (response.data) {
     //                 setTeacherData(response.data);
@@ -49,7 +46,7 @@ const TeacherProfile = () => {
 
     // const handleSave = async () => {
     //     try {
-    //         await axios.put(`https://college-management-system-s6xa.onrender.com/Teacher/Teacher/${teacherId}`, formData); // Update API endpoint
+    //         await axios.put(`/Teacher/Teacher/${teacherId}`, formData); // Update API endpoint
     //         setTeacherData(formData);
     //         localStorage.setItem('Teacher', JSON.stringify(formData)); // Update local storage
     //     } catch (error) {
@@ -75,10 +72,7 @@ const TeacherProfile = () => {
     const fileInputRef = useRef(null)
     const [image, setImage] = useState([])
 
-    console.log("Image: ", image)
 
-    console.log("Form Data: ", formData)
-    console.log("Teacher Id: ", teacherData._id)
 
 
     useEffect(() => {
@@ -89,7 +83,6 @@ const TeacherProfile = () => {
             setFormData(parsedData);
         }
     }, []);
-    console.log("teacher id: ", teacherData._id)
 
 
 
@@ -114,18 +107,15 @@ const TeacherProfile = () => {
             formData.append("image", selectedFile);
             formData.append("teacherId", teacherData._id);  // Ensure teacher is sent
 
-            const response = await axios.post("https://college-management-system-s6xa.onrender.com/Teacher/TeacherProfile", formData, {
+            const response = await axios.post("/Teacher/TeacherProfile", formData, {
                 headers: { "Content-Type": "multipart/form-data" },
             });
 
 
-            console.log("Upload Response teacher:", response.data);
-            console.log("Types of image: ", typeof response.data.teacher.images)
 
             if (response.status === 200 && Array.isArray(response.data.teacher.images)) {
                 setImage(response.data.teacher.images)
             } else {
-                console.error("Invalid response format:", response.data);
             }
 
             // Update current profile image with the preview
@@ -142,7 +132,6 @@ const TeacherProfile = () => {
             }
         } catch (error) {
             setError("Failed to upload image. Please try again.")
-            console.error("Error: ", error)
         } finally {
             setIsUploading(false)
         }
@@ -151,22 +140,18 @@ const TeacherProfile = () => {
     const getDetails = async () => {
         const storedTeacherData = localStorage.getItem('Teacher');
         if (!storedTeacherData) {
-            console.log("No teacher is found")
         }
         const parsedTeacher = JSON.parse(storedTeacherData)
         const id = parsedTeacher?._id
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Teacher/Teacher/${id}`)
-            console.log("response of get : ", response.data)
+            const response = await axios.get(`/Teacher/Teacher/${id}`)
             if (response.status === 200) {
                 setImage(response.data.images)
             }
         } catch (error) {
-            console.log(error)
         }
     }
 
-    console.log("image: ", typeof image)
     useEffect(() => {
         getDetails()
     }, [])

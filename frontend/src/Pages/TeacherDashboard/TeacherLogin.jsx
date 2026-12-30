@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import logo from "../../assets/logo.jpg";
 import dams from "../../assets/dams.jpg";
 import { useForm } from 'react-hook-form';
-import axios from 'axios';
+import { MEMBER_KEYS, teacherApi as axios } from "../../memberApi";
 import { toast } from 'react-toastify';
 import { Asterisk } from 'lucide-react';
 
@@ -16,20 +16,14 @@ const TeacherLogin = () => {
 
   const handleOnSubmit = async (data) => {
     try {
-      const response = await axios.post("https://college-management-system-s6xa.onrender.com/Teacher/TeacherLogin", {
+      const response = await axios.post("/Teacher/TeacherLogin", {
         name: data.name,
         email: data.email,
         password: data.password,
       });
-      console.log("Login data: ", response.data)
-      if (response.data && response.data._id) {
-        const user = {
-          name: response.data.name,
-          email: response.data.email,
-          sclassName: response.data.sclassName,
-          role: response.data.role,
-          _id: response.data._id,
-        };
+      const user = response.data?.teacher;
+      if (user?._id && response.data.token) {
+        sessionStorage.setItem(MEMBER_KEYS.Teacher, response.data.token);
         localStorage.setItem("Teacher", JSON.stringify(user));
         toast.success(`Login successful.`);
         navigate("/teacher");
@@ -39,7 +33,6 @@ const TeacherLogin = () => {
     } catch (error) {
       if (error.response) {
         toast.error(error.response.data.message);
-        console.log(error.response)
       } else {
         toast.error("An error occurred. Please try again.");
       }
@@ -95,7 +88,7 @@ const TeacherLogin = () => {
               <input
                 {...register('password', {
                   required: "Password is required",
-                  pattern: { value: 8, message: "Invalid Password" }
+                  minLength: { value: 1, message: "Password is required" }
                 })}
                 type="text"
                 name='password'
@@ -105,9 +98,7 @@ const TeacherLogin = () => {
               />
             </div>
             <button className='bg-cyan-500 hover:bg-cyan-700 text-white mt-5 py-4 font-bold w-full mb-1'>Login</button>
-            <Link to="/teacherRegister" className='text-xl italic font-light'>
-              Don't have an account? <u className='font-sans'>Register yourself</u>
-            </Link>
+            <Link to="/adminLogin">Accounts are created by the college administrator.</Link>
           </form>
         </div>
       </div>

@@ -1,0 +1,33 @@
+// Disposable, loopback-only browser fixture. Does not load cron, Cloudinary or Razorpay.
+const express=require("express");
+const mongoose=require("mongoose");
+const bcrypt=require("bcryptjs");
+const crypto=require("node:crypto");
+const path=require("node:path");
+const uri=process.env.COLLEGE_QA_MONGO;
+if(process.env.COLLEGE_DISPOSABLE_TEST!=="yes" || !/^mongodb:\/\/127\.0\.0\.1:\d+\/college_qa_[a-f0-9]+$/.test(uri||"")) throw new Error("Disposable loopback QA database required");
+process.env.JWT_SECRET=crypto.randomBytes(40).toString("hex");
+const Admin=require("../models/AdminModel/adminSchema");
+const Student=require("../models/StudentModel/studentSchema");
+const Teacher=require("../models/TeacherModel/teacherSchema");
+const Class=require("../models/StudentModel/sclassSchema");
+const Subject=require("../models/TeacherModel/subjectSchema");
+const Fee=require("../models/StudentModel/feesSchema");
+const app=express(); app.use(express.json());
+for(const [prefix,route] of [["Admin","AdminRoute/adminRoute"],["Student","StudentRoute/studentRoute"],["Teacher","TeacherRoute/teacherRoute"],["Sclass","StudentRoute/sclassRoute"],["Notice","AdminRoute/noticeRoute"],["Fees","StudentRoute/feesRoute"],["Complain","StudentRoute/complainRoute"],["Subject","TeacherRoute/subjectRoute"],["payment","AdminRoute/paymentRoute"]]) app.use("/"+prefix,require("../routes/"+route));
+const build=path.resolve(__dirname,"../../frontend/build");
+app.use(express.static(build)); app.get("*",(_req,res)=>res.sendFile(path.join(build,"index.html")));
+(async()=>{
+    await mongoose.connect(uri,{autoCreate:false,autoIndex:false});
+    if((await mongoose.connection.db.listCollections().toArray()).length) throw new Error("Fresh fixture required");
+    const password=await bcrypt.hash("fictional-qa-pass",4);
+    const course=await Class.create({sclassName:"QA Computing",sclassCode:"QA1"});
+    const other=await Class.create({sclassName:"QA Science",sclassCode:"QA2"});
+    const subject=await Subject.create({subName:"QA Logic",subCode:"QL",sclassName:course._id,sessions:"20"});
+    const teacher=await Teacher.create({name:"Fictional Teacher",email:"teacher@example.invalid",password,teachSclass:course._id,teachSubject:subject._id});
+    await Subject.updateOne({_id:subject._id},{$set:{teacher:teacher._id}});
+    await Student.create([{name:"Fictional One",rollNum:101,password,sclassName:course._id},{name:"Fictional Two",rollNum:102,password,sclassName:course._id},{name:"Fictional Three",rollNum:103,password,sclassName:other._id}]);
+    await Admin.create({name:"Fictional Admin",email:"admin@example.invalid",password});
+    await Fee.create({courseName:course._id,heads:"QA Tuition",semester1:100,semester2:100,semester3:100,semester4:100,semester5:100,semester6:100});
+    app.listen(5000,"127.0.0.1",()=>console.log("QA_READY"));
+})().catch(err=>{console.error(err.message);process.exit(1);});

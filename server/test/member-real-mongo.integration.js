@@ -1,0 +1,135 @@
+// Only run against an explicitly enabled disposable loopback database.
+const {test,before,after}=require("node:test");
+const assert=require("node:assert/strict");
+const express=require("express");
+const mongoose=require("mongoose");
+const bcrypt=require("bcryptjs");
+const jwt=require("jsonwebtoken");
+const crypto=require("node:crypto");
+const Admin=require("../models/AdminModel/adminSchema");
+const Student=require("../models/StudentModel/studentSchema");
+const Teacher=require("../models/TeacherModel/teacherSchema");
+const Class=require("../models/StudentModel/sclassSchema");
+const Subject=require("../models/TeacherModel/subjectSchema");
+const uri=process.env.COLLEGE_QA_MONGO;
+if (process.env.COLLEGE_DISPOSABLE_TEST!=="yes" || !/^mongodb:\/\/127\.0\.0\.1:\d+\/college_qa_[a-f0-9]+$/.test(uri||"")) throw new Error("Disposable loopback QA database required");
+const secret=crypto.randomBytes(40).toString("hex");
+process.env.JWT_SECRET=secret;
+const pass="fictional-qa-pass";
+let server,base,cl1,cl2,sub1,sub2,student1,student2,student3,teacher,adminToken,studentToken,teacherToken;
+const app=express(); app.use(express.json());
+for (const [prefix,route] of [["Admin","AdminRoute/adminRoute"],["Student","StudentRoute/studentRoute"],["Teacher","TeacherRoute/teacherRoute"],["Sclass","StudentRoute/sclassRoute"],["Notice","AdminRoute/noticeRoute"],["Fees","StudentRoute/feesRoute"],["Complain","StudentRoute/complainRoute"],["Subject","TeacherRoute/subjectRoute"],["payment","AdminRoute/paymentRoute"]]) app.use("/"+prefix,require("../routes/"+route));
+const id=x=>String(x._id);
+async function call(path,method="GET",body,token) {
+    const res=await fetch(base+path,{method,headers:{...(body!==undefined?{"Content-Type":"application/json"}:{}),...(token?{Authorization:"Bearer "+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});
+    const raw=await res.text(); let result; try {result=JSON.parse(raw);} catch {throw new Error(method+" "+path+" returned non-JSON status "+res.status);}
+    return {status:res.status,body:result,cache:res.headers.get("cache-control")};
+}
+before(async()=>{
+    await mongoose.connect(uri,{autoCreate:false,autoIndex:false});
+    assert.equal((await mongoose.connection.db.listCollections().toArray()).length,0);
+    const hash=await bcrypt.hash(pass,4);
+    await Admin.create({name:"Fictional Admin",email:"admin@example.invalid",password:hash});
+    cl1=await Class.create({sclassName:"QA Computing",sclassCode:"QA1"});
+    cl2=await Class.create({sclassName:"QA Science",sclassCode:"QA2"});
+    sub1=await Subject.create({subName:"QA Logic",subCode:"QL",sclassName:cl1._id,sessions:"20"});
+    sub2=await Subject.create({subName:"QA Physics",subCode:"QP",sclassName:cl2._id,sessions:"20"});
+    student1=await Student.create({name:"Fictional One",rollNum:101,sclassName:cl1._id,password:hash});
+    student2=await Student.create({name:"Fictional Two",rollNum:102,sclassName:cl1._id,password:hash});
+    student3=await Student.create({name:"Fictional Three",rollNum:103,sclassName:cl2._id,password:hash});
+    teacher=await Teacher.create({name:"Fictional Teacher",email:"teacher@example.invalid",password:hash,teachSubject:sub1._id,teachSclass:cl1._id});
+    await Subject.updateOne({_id:sub1._id},{$set:{teacher:teacher._id}});
+    await new Promise(resolve=>server=app.listen(0,"127.0.0.1",resolve));
+    base="http://127.0.0.1:"+server.address().port;
+});
+after(async()=>{if(server) await new Promise(resolve=>server.close(resolve)); await mongoose.disconnect();});
+test("public previously unprotected routes deny before record access or mutation",async()=>{
+    for(const [path,method] of [
+      ["/Student/Students","GET"],["/Student/Student/"+id(student1),"GET"],["/Student/ClassStudents/"+id(cl1),"GET"],["/Sclass/Sclass/Students/"+id(cl1),"GET"],["/Teacher/Teachers","GET"],["/Teacher/Teacher/"+id(teacher),"GET"],["/Complain/ComplainList","GET"],
+      ["/Student/StudentReg","POST"],["/Teacher/TeacherReg","POST"],["/Student/Student/"+id(student1),"PUT"],["/Student/UpdateExamResult/"+id(student1),"PUT"],["/Student/StudentAttendance/"+id(student1),"PUT"],["/Student/StudentAttendances","PUT"],["/Teacher/TeacherSubject","PUT"],["/Notice/NoticeCreate","POST"],["/Sclass/SclassCreate","POST"],["/Fees/Fee","POST"],["/Subject/SubjectCreate/"+id(cl1),"POST"]
+    ]) assert.equal((await call(path,method,method==="GET"?undefined:{})).status,401,path);
+});
+test("real role sign-ins return safe data, signed stable identity and no-store",async()=>{
+    const a=await call("/Admin/AdminLogin","POST",{email:"admin@example.invalid",password:pass});
+    assert.equal(a.status,200); adminToken=a.body.token;
+    const s=await call("/Student/StudentLogin","POST",{name:student1.name,rollNum:101,password:pass});
+    const t=await call("/Teacher/TeacherLogin","POST",{email:teacher.email,password:pass});
+    for(const [result,role,record] of [[s,"student",student1],[t,"teacher",teacher]]) {
+        assert.equal(result.status,200); assert.equal(result.cache,"no-store"); assert.equal(result.body[role].password,undefined);
+        const claims=jwt.verify(result.body.token,secret,{algorithms:["HS256"]});
+        assert.equal(claims.sub,id(record));assert.equal(claims.role,role);assert.equal(claims.exp-claims.iat,3600);
+    }
+    studentToken=s.body.token;teacherToken=t.body.token;
+});
+test("invalid and forged login fields and old tokens are denied",async()=>{
+    assert.equal((await call("/Student/StudentLogin","POST",{name:{$ne:""},rollNum:101,password:pass})).status,400);
+    assert.equal((await call("/Teacher/TeacherLogin","POST",{email:{$ne:""},password:pass})).status,400);
+    assert.equal((await call("/Student/StudentLogin","POST",{name:student1.name,rollNum:101,password:"wrong"})).status,401);
+    const old=jwt.sign({role:"student",name:student1.name},secret,{expiresIn:"1h"});
+    assert.equal((await call("/Student/Student/"+id(student1),"GET",undefined,old)).status,401);
+});
+test("student sees self, class count and own subjects only; no peer or teacher records",async()=>{
+    const own=await call("/Student/Student/"+id(student1),"GET",undefined,studentToken);
+    assert.equal(own.status,200);assert.equal(own.body.password,undefined);
+    assert.deepEqual((await call("/Student/ClassCount/"+id(cl1),"GET",undefined,studentToken)).body,{count:2});
+    assert.equal((await call("/Subject/ClassSubjects/"+id(cl1),"GET",undefined,studentToken)).status,200);
+    for(const path of ["/Student/Student/"+id(student2),"/Student/Students","/Student/ClassStudents/"+id(cl1),"/Student/ClassCount/"+id(cl2),"/Subject/ClassSubjects/"+id(cl2),"/Teacher/Teacher/"+id(teacher),"/Complain/ComplainList"]) assert.equal((await call(path,"GET",undefined,studentToken)).status,403,path);
+    assert.equal((await call("/Student/StudentProfile","POST",{studentId:id(student2)},studentToken)).status,403);
+    assert.equal((await call("/Student/UpdateExamResult/"+id(student1),"PUT",{subName:"QA Logic",marksObtained:100},studentToken)).status,403);
+});
+test("teacher sees own profile, minimal assigned roster, cannot read other class",async()=>{
+    assert.equal((await call("/Teacher/Teacher/"+id(teacher),"GET",undefined,teacherToken)).status,200);
+    const r=await call("/Student/ClassStudents/"+id(cl1),"GET",undefined,teacherToken);
+    assert.equal(r.status,200);assert.equal(r.body.length,2);
+    for(const item of r.body) assert.deepEqual(Object.keys(item).sort(),["_id","attendance","name","rollNum"]);
+    assert.equal((await call("/Student/ClassStudents/"+id(cl2),"GET",undefined,teacherToken)).status,403);
+    assert.equal((await call("/Student/Student/"+id(student1),"GET",undefined,teacherToken)).status,403);
+    assert.equal((await call("/Teacher/TeacherSubject","PUT",{},teacherToken)).status,403);
+});
+test("mixed class and subject batches fail before any attendance write; assigned teacher can save",async()=>{
+    const date="2026-12-30T10:00:00Z";
+    const entry=(s,status="Present")=>({studentId:id(s),status,date});
+    const path="/Student/StudentAttendances";
+    for(const body of [{subjectId:id(sub1),attendanceData:[entry(student1),entry(student3)]},{subjectId:id(sub2),attendanceData:[entry(student3)]}]) {
+      assert.equal((await call(path,"PUT",body,teacherToken)).status,403);
+      assert.equal((await Student.findById(student1._id)).attendance.length,0);
+    }
+    assert.equal((await call(path,"PUT",{subjectId:id(sub1),attendanceData:[entry(student1),entry(student1)]},teacherToken)).status,400);
+    assert.equal((await call(path,"PUT",{subjectId:id(sub1),attendanceData:[entry(student1),entry(student2,"Absent")]},studentToken)).status,403);
+    assert.deepEqual((await call(path,"PUT",{subjectId:id(sub1),attendanceData:[entry(student1),entry(student2,"Absent")]},teacherToken)).body,{success:true,marked:2});
+    assert.equal((await call(path,"PUT",{subjectId:id(sub1),attendanceData:[entry(student1,"Absent")]},teacherToken)).status,200);
+    const stored=await Student.findById(student1._id);assert.equal(stored.attendance.length,1);assert.equal(stored.attendance[0].status,"Absent");
+    assert.equal((await Student.findById(student3._id)).attendance.length,0);
+    await Teacher.updateOne({_id:teacher._id},{$set:{teachSclass:cl2._id}});
+    assert.equal((await call(path,"PUT",{subjectId:id(sub1),attendanceData:[entry(student1)]},teacherToken)).status,403);
+    await Teacher.updateOne({_id:teacher._id},{$set:{teachSclass:cl1._id}});
+});
+test("admin can enroll students without leaking passwords or accepting injected role/results",async()=>{
+    const payload={name:"Fictional Four",rollNum:104,password:pass,course:cl1.sclassName,role:"Admin",examResult:[{subName:"QA Logic",marksObtained:100}]};
+    assert.equal((await call("/Student/StudentReg","POST",payload,studentToken)).status,403);
+    const r=await call("/Student/StudentReg","POST",payload,adminToken);
+    assert.equal(r.status,200); assert.equal(r.body.password,undefined);assert.equal(r.body.role,"Student");assert.equal(r.body.examResult.length,0);
+    assert.equal(await bcrypt.compare(pass,(await Student.findById(r.body._id)).password),true);
+    assert.equal((await call("/Student/StudentReg","POST",payload,adminToken)).status,409);
+    const list=await call("/Student/ClassStudents/"+id(cl1),"GET",undefined,adminToken);
+    assert.equal(list.status,200); assert.equal(list.body.length,3);assert.ok(list.body.every(item=>!item.password));
+});
+test("admin enrolls teacher only in matching unassigned class subject",async()=>{
+    const payload={name:"Fictional Second Teacher",email:"second@example.invalid",password:pass,teacherSubject:sub2.subName,teacherSclass:cl2.sclassName,role:"Admin"};
+    assert.equal((await call("/Teacher/TeacherReg","POST",payload,teacherToken)).status,403);
+    assert.equal((await call("/Teacher/TeacherReg","POST",{...payload,teacherSclass:cl1.sclassName},adminToken)).status,400);
+    const registered=await call("/Teacher/TeacherReg","POST",payload,adminToken);
+    assert.equal(registered.status,200);assert.equal(registered.body.password,undefined);assert.equal(registered.body.role,"Teacher");
+    const stored=await Teacher.findById(registered.body._id);
+    assert.equal(await bcrypt.compare(pass,stored.password),true);
+    assert.equal(String((await Subject.findById(sub2._id)).teacher),String(stored._id));
+    const login=await call("/Teacher/TeacherLogin","POST",{email:payload.email,password:pass});
+    assert.equal(login.status,200);
+    assert.equal((await call("/Student/ClassStudents/"+id(cl2),"GET",undefined,login.body.token)).status,200);
+});
+test("deleted identities invalidate an existing signed token",async()=>{
+    await Student.deleteOne({_id:student1._id});
+    assert.equal((await call("/Student/Student/"+id(student1),"GET",undefined,studentToken)).status,401);
+});
+
+test("unverified real payments fail closed, even for signed-in member",async()=>{for(const route of ["create-order","verify-payment"]) assert.equal((await call("/payment/"+route,"POST",{amount:100},teacherToken)).status,503);});

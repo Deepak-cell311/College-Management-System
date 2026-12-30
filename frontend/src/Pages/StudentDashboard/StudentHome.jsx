@@ -3,7 +3,7 @@ import student from "../../assets/student.png"
 import courses from "../../assets/courses.png"
 import fee from "../../assets/fee.png"
 import { toast } from 'react-toastify'
-import axios from 'axios'
+import { studentApi as axios } from "../../memberApi";
 
 const StudentHome = () => {
 
@@ -25,7 +25,7 @@ const StudentHome = () => {
             const student = JSON.parse(studentData);
             const sclassName = student.sclassName?._id;
 
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Subject/ClassSubjects/${sclassName}`);
+            const response = await axios.get(`/Subject/ClassSubjects/${sclassName}`);
             if (Array.isArray(response.data)) {
                 setSubjectCount(response.data.length);
             } else {
@@ -35,7 +35,7 @@ const StudentHome = () => {
             toast.error(error.response?.data?.message || "An error occurred while fetching subjects.");
         }
     };
-    
+
     // Count number of student
     const fetchStudentCount = async () => {
         try {
@@ -48,13 +48,8 @@ const StudentHome = () => {
             const student = JSON.parse(studentData);
             const sclassName = student.sclassName?._id;
 
-            console.log("student: ", sclassName)
-
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/ClassStudents/${sclassName}`);
-            console.log("student response: ", response.data)
-            if (Array.isArray(response.data)) {
-                setStudentCount(response.data.length);
-            }
+            const response = await axios.get(`/Student/ClassCount/${sclassName}`);
+            if (Number.isInteger(response.data?.count)) setStudentCount(response.data.count);
         } catch (error) {
             toast.error(error.response?.data?.message || "An error occurred while fetching subjects.");
         }
@@ -63,14 +58,13 @@ const StudentHome = () => {
     // Fetch Notice List
     const fetchNoticeList = async () => {
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Notice/NoticeList`)
-            console.log("response data notice: ", response)
+            const response = await axios.get(`/Notice/NoticeList`)
             setNoticeList(response.data)
         } catch (error) {
-            console.log("error: ", error)
+            toast.error(error.response?.data?.message || "Unable to load notices");
         }
     }
-    
+
     useEffect(() => {
         const getNoticeTodoData = localStorage.getItem("noticeTodo")
         if (getNoticeTodoData) {

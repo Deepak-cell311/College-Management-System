@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import CanvasJSReact from '@canvasjs/react-charts';
 import { format } from 'date-fns'
-import axios from 'axios';
+import { studentApi as axios } from "../../memberApi";
 import { ColorRing } from 'react-loader-spinner'
 import { toast } from 'react-toastify';
 
@@ -59,7 +59,7 @@ const StudentAttendance = () => {
 
     setLoading(true);
     try {
-      const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/Student/${sclassName}`);
+      const response = await axios.get(`/Student/Student/${sclassName}`);
       if (response.data) {
         setStudentData([{
           ...response.data,

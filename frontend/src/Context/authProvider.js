@@ -1,3 +1,4 @@
+import { clearMemberSession } from "../memberApi";
 import { clearAdminSession } from "../adminApi";
 import React, { createContext, useContext, useState } from 'react';
 import { toast } from 'react-toastify';
@@ -32,14 +33,14 @@ export default function AuthProvider({ children }) {
 
   // Teacher logout
   const logOutTeacher = () => {
-    localStorage.removeItem("Teacher");
+    clearMemberSession("Teacher");
     setAuthTeacher(null);
     toast.success("Logged out successfully!");
   };
 
   // Student Logout
   const logoutStudent = () => {
-    localStorage.removeItem("Student");
+    clearMemberSession("Student");
     setAuthStudent(null);
   }
 

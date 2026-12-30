@@ -1,7 +1,8 @@
+import { MEMBER_KEYS } from "./memberApi";
 import { ADMIN_TOKEN_KEY } from "./adminApi";
 import 'react-toastify/dist/ReactToastify.css';
 import React, { lazy, Suspense, useEffect } from 'react'
-import AuthProvider, { useAuth } from './Context/authProvider.js';
+import AuthProvider from './Context/authProvider.js';
 import { ToastContainer } from 'react-toastify';
 import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
 
@@ -75,10 +76,10 @@ const App = () => {
             <Route path="/admin/*" element={<AdminRoutes />} />
             <Route path='/student/*' element={<StudentRoutes />} />
             <Route path='/studentLogin' element={<StudentLogin />} />
-            <Route path='/StudentRegistration' element={<StudentRegistration />} />
+            <Route path='/StudentRegistration' element={<AdminEnrollment><StudentRegistration /></AdminEnrollment>} />
             <Route path='/teacher/*' element={<TeacherRoutes />} />
             <Route path='/teacherLogin' element={<TeacherLogin />} />
-            <Route path='/teacherRegister' element={<TeacherRegister />} />
+            <Route path='/teacherRegister' element={<AdminEnrollment><TeacherRegister /></AdminEnrollment>} />
             <Route path='/payment' element={<PaymentPage />} />
 
             <Route path="*" element={<NotFound />} />
@@ -124,8 +125,19 @@ const AdminRoutes = () => {
   )
 }
 
+const AdminEnrollment = ({children}) => {
+  const navigate=useNavigate();
+  const signedIn=Boolean(sessionStorage.getItem(ADMIN_TOKEN_KEY));
+  useEffect(()=>{if (!signedIn) navigate("/adminLogin",{replace:true});},[signedIn,navigate]);
+  return signedIn ? children : null;
+};
+
 // New component for student routes
 const StudentRoutes = () => {
+  const navigate=useNavigate();
+  const signedIn=Boolean(sessionStorage.getItem(MEMBER_KEYS.Student));
+  useEffect(()=>{if (!signedIn) navigate("/studentLogin",{replace:true});},[signedIn,navigate]);
+  if (!signedIn) return null;
   return (
     <>
         <Routes>
@@ -147,15 +159,10 @@ const StudentRoutes = () => {
 
 // New component for teacher routes
 const TeacherRoutes = () => {
-  const { authTeacher } = useAuth();
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    if (!authTeacher) {
-      navigate('/teacherLogin');
-      return undefined;
-    }
-  }, [authTeacher, navigate])
+  const navigate=useNavigate();
+  const signedIn=Boolean(sessionStorage.getItem(MEMBER_KEYS.Teacher));
+  useEffect(()=>{if (!signedIn) navigate("/teacherLogin",{replace:true});},[signedIn,navigate]);
+  if (!signedIn) return null;
   return (
     <>
         <Routes>
