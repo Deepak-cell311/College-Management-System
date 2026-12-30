@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Trash2, User, Mail, BookOpen, Search, Eye } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { ColorRing } from 'react-loader-spinner';
 import { adminApi as axios } from '../../adminApi';
 

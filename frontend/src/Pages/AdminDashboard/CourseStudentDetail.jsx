@@ -3,7 +3,7 @@ import CanvasJSReact from '@canvasjs/react-charts';
 import { format } from 'date-fns';
 import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { ArrowLeft, Calendar, GraduationCap, PieChart, CheckCircle, XCircle } from 'lucide-react';
 
 const CourseStudentDetail = () => {

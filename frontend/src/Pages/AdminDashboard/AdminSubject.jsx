@@ -3,7 +3,7 @@ import { Trash2, BookOpen, Search, Eye } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 const AdminSubject = () => {
   const [subjectTodo, setSubjectTodo] = useState([]);

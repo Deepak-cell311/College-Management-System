@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useRef,useState} from "react";
-import {Link} from "react-router-dom";
+import {Link} from "react-router";
 import {studentApi} from "../../memberApi";
 
 const money=minor=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(minor/100);

@@ -1,4 +1,3 @@
-jest.mock("axios", () => jest.requireActual("../node_modules/axios/dist/browser/axios.cjs"));
 import { studentApi,teacherApi,MEMBER_KEYS,clearMemberSession } from "./memberApi";
 
 const adapter=async config=>({data:config.headers.Authorization,status:200,statusText:"OK",headers:{},config});
@@ -13,7 +12,7 @@ test("student and teacher requests transmit only their own token and omit login 
 });
 test("member token cannot be sent to a different origin",async()=>{
     sessionStorage.setItem(MEMBER_KEYS.Student,"fictional-student");
-    const attempted=jest.fn();
+    const attempted=vi.fn();
     await expect(studentApi.get("https://example.invalid/records",{adapter:attempted})).rejects.toThrow("Unexpected member API origin");
     expect(attempted).not.toHaveBeenCalled();
 });

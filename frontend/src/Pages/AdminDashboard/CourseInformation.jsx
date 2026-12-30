@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { Trash2, Plus, X, Users, BookOpen, GraduationCap } from 'lucide-react';
 import { adminApi as axios } from '../../adminApi';
 import { toast } from 'react-toastify';
@@ -56,7 +56,7 @@ const CourseInformation = () => {
         setFeesData(feesRes.data);
       }
     } catch (error) {
-      console.error(error);
+      console.error("Request could not be completed");
       toast.error("Failed to fetch data");
     } finally {
       setLoading(false);

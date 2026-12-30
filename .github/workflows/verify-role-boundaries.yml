@@ -51,6 +51,7 @@ jobs:
         with:
           persist-credentials: false
       - run: npm ci --ignore-scripts
-      - run: CI=true npm test -- --watchAll=false --runInBand
-      - run: CI=true GENERATE_SOURCEMAP=false npm run build
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
       - run: test -s build/index.html

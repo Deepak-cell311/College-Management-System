@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { adminApi as axios } from '../../adminApi';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { Calendar, CheckCircle, XCircle, ArrowLeft, User } from 'lucide-react';
 
 const TaketeacherAttendance = () => {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { adminApi as axios } from '../../adminApi';
 import { Search, Trash2, User, Eye, GraduationCap } from 'lucide-react';

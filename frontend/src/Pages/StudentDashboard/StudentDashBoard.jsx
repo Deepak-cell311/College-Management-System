@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { Link, Outlet, useNavigate, useLocation } from 'react-router'
 import { useAuth } from '../../Context/authProvider'
 import { toast } from 'react-toastify'
 
@@ -21,7 +21,7 @@ const AdminDashBoard = () => {
             navigate('/dashboard')
             toast.success("Logout sucessfully")
         } catch (error) {
-            console.error("Logout failed: ", error)
+            console.error("Logout failed")
         }
     }
 

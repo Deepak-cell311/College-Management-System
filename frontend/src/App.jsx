@@ -2,9 +2,9 @@ import { MEMBER_KEYS } from "./memberApi";
 import { ADMIN_TOKEN_KEY } from "./adminApi";
 import 'react-toastify/dist/ReactToastify.css';
 import React, { lazy, Suspense, useEffect } from 'react'
-import AuthProvider from './Context/authProvider.js';
+import AuthProvider from './Context/authProvider.jsx';
 import { ToastContainer } from 'react-toastify';
-import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router';
 
 const Register = lazy(() => import('./Pages/Register')) 
 const Login = lazy(() => import('./Pages/Login'))

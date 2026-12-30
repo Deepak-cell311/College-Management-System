@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Trash2, Plus, X, BookOpen, ChevronRight } from 'lucide-react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router';
 import { adminApi as axios } from '../../adminApi';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
@@ -32,7 +32,7 @@ const AdminCourses = () => {
       }
     } catch (error) {
       toast.error("Failed to fetch courses");
-      console.error(error);
+      console.error("Request could not be completed");
     } finally {
       setLoading(false);
     }
@@ -54,7 +54,7 @@ const AdminCourses = () => {
       }
     } catch (error) {
       toast.error("Failed to create course");
-      console.error(error);
+      console.error("Request could not be completed");
     }
   };
 
@@ -68,7 +68,7 @@ const AdminCourses = () => {
       }
     } catch (error) {
       toast.error("Failed to delete course");
-      console.error(error);
+      console.error("Request could not be completed");
     }
   };
 

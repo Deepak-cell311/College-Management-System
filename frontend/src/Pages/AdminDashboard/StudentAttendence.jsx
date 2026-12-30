@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { adminApi as axios } from '../../adminApi';
@@ -31,7 +31,7 @@ const StudentAttendence = () => {
         reset();
       }
     } catch (error) {
-      console.error("Error marking attendance:", error);
+      console.error("Could not mark attendance");
       toast.error(error.response?.data?.message || "An error occurred while marking attendance");
     } finally {
       setLoading(false);

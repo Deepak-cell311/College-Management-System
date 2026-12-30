@@ -32,7 +32,7 @@ const AdminProfile = () => {
                 setImage(response.data.images || []);
             }
         } catch (error) {
-            console.error(error);
+            console.error("Request could not be completed");
         } finally {
             setLoading(false);
         }

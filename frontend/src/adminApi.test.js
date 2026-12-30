@@ -1,4 +1,3 @@
-jest.mock("axios", () => jest.requireActual("../node_modules/axios/dist/browser/axios.cjs"));
 import { adminApi, adminApiBase, ADMIN_TOKEN_KEY, clearAdminSession } from "./adminApi";
 
 afterEach(() => clearAdminSession());
@@ -10,7 +9,7 @@ test("bearer included on same-origin admin request, not login", async () => {
 });
 test("admin token never forwarded to different origin", async () => {
     sessionStorage.setItem(ADMIN_TOKEN_KEY,"fictional-test-token");
-    const adapter = jest.fn();
+    const adapter = vi.fn();
     await expect(adminApi.get("https://example.invalid/data",{adapter})).rejects.toThrow("Unexpected admin API origin");
     expect(adapter).not.toHaveBeenCalled();
 });

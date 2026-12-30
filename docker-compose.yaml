@@ -2,9 +2,9 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "3000:3000" # Ports must be a list, even if there's only one port mapping
+      - "127.0.0.1:3000:3000" # Local development only
     environment:
-      REACT_APP_API_URL: ${REACT_APP_API_URL:-http://localhost:5000}
+      VITE_API_URL: ${VITE_API_URL:-${REACT_APP_API_URL:-http://localhost:5000}}
 
     restart: always
 
@@ -14,7 +14,7 @@ services:
   server:
     build: ./server
     ports:
-      - "5000:5000" # Ports must be a list, even if there's only one port mapping
+      - "127.0.0.1:5000:5000" # Local backend
     environment:
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}

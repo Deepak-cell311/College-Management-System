@@ -1,7 +1,7 @@
 import axios from "axios";
 
 export const ADMIN_TOKEN_KEY = "CollegeAdminToken";
-export const adminApiBase = (process.env.REACT_APP_API_URL || "https://college-management-system-s6xa.onrender.com").replace(/\/$/, "");
+export const adminApiBase = __COLLEGE_API_ORIGIN__;
 export const clearAdminSession = () => {
     sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     localStorage.removeItem("Admin");

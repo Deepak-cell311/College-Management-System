@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import student from "../../assets/student.png"
 import courses from "../../assets/courses.png"
@@ -24,7 +24,7 @@ const AdminHome = () => {
             const response = await axios.get(`/Student/Students`)
             setStudentCount(response.data.length)
         } catch (error) {
-            console.log(error)
+            console.error("Request could not be completed")
         }
     }
 
@@ -34,7 +34,7 @@ const AdminHome = () => {
             const response = await axios.get(`/Teacher/Teachers`)
             setTeacherCount(response.data.length)
         } catch (error) {
-            console.log(error)
+            console.error("Request could not be completed")
         }
     }
 
@@ -45,7 +45,7 @@ const AdminHome = () => {
             const response = await axios.get(`/Notice/NoticeList`)
             setNoticeList(Array.isArray(response.data) ? response.data : []);
         } catch (error) {
-            console.log("error: ", error)
+            console.error("Could not fetch notices")
             setError("Failed to fetch notices");
         } finally {
             setLoading(false)

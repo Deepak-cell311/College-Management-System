@@ -11,6 +11,14 @@ with sync_playwright() as p:
     page=ctx.new_page()
     errors=[]
     page.on("pageerror",lambda err:errors.append(str(err)))
+    page.goto(BASE+"/welcome")
+    expect(page.get_by_role("heading",name="Welcome to Our Platform")).to_be_visible()
+    expect(page.locator("#animation-container canvas")).to_have_count(1)
+    page.goto(BASE+"/register")
+    expect(page.get_by_role("heading",name="Account registration")).to_be_visible()
+    expect(page.locator("input[type=password]")).to_have_count(0)
+    expect(page.get_by_role("link",name="Student sign in")).to_have_attribute("href","/studentLogin")
+    assert not errors, errors
     page.goto(BASE+"/teacher/attendance")
     expect(page.get_by_role("heading",name="Teacher Login")).to_be_visible()
     page.locator("#name").fill("Fictional Teacher")

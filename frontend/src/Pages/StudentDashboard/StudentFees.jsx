@@ -1,6 +1,6 @@
 import React, {useEffect,useState} from "react";
 import {studentApi} from "../../memberApi";
-import {Link} from "react-router-dom";
+import {Link} from "react-router";
 
 export default function StudentFees() {
     const [fees,setFees]=useState([]);

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import logo from "../../assets/logo.jpg"
 import dams from "../../assets/dams.jpg"
 import { useForm } from 'react-hook-form';

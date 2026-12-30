@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { Users, BookOpen, CheckCircle, ArrowLeft } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { adminApi as axios } from '../../adminApi';
@@ -57,7 +57,7 @@ const SubjectInformation = () => {
         toast.error("Failed to fetch students.");
       }
     } catch (error) {
-      console.error(error);
+      console.error("Request could not be completed");
       toast.error(error.response?.data?.message || "An error occurred while fetching students.");
     } finally {
       setLoading(false);

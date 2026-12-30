@@ -1,7 +1,7 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Menu, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import icon from "../assets/erp-icon.png";
 
 export default function Navbar_landing() {

@@ -33,7 +33,7 @@ const Notice = () => {
             }
         } catch (error) {
             toast.error("Failed to fetch notices");
-            console.error(error);
+            console.error("Request could not be completed");
         } finally {
             setLoading(false);
         }
@@ -52,7 +52,7 @@ const Notice = () => {
             }
         } catch (error) {
             toast.error("Error creating notice");
-            console.error(error);
+            console.error("Request could not be completed");
         }
     };
 
@@ -66,7 +66,7 @@ const Notice = () => {
             }
         } catch (error) {
             toast.error("Failed to delete notice");
-            console.error(error);
+            console.error("Request could not be completed");
         }
     };
 

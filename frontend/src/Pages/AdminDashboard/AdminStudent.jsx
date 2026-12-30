@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { User, Calendar, GraduationCap, Plus, X } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 import { toast } from 'react-toastify';
 import { adminApi as axios } from '../../adminApi';
 import { format } from 'date-fns';

@@ -4,41 +4,27 @@
   "private": true,
   "dependencies": {
     "@canvasjs/react-charts": "^1.0.2",
-    "@headlessui/react": "^2.1.8",
-    "@heroicons/react": "^2.1.5",
     "@reduxjs/toolkit": "^2.11.2",
-    "@testing-library/jest-dom": "^5.17.0",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
-    "axios": "^1.7.7",
+    "axios": "1.23.0",
     "date-fns": "^4.1.0",
-    "dotenv": "^17.2.3",
     "framer-motion": "^11.11.10",
-    "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.446.0",
     "matter-js": "^0.20.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.53.0",
-    "react-hot-toast": "^2.4.1",
     "react-loader-spinner": "^6.1.6",
     "react-redux": "^9.2.0",
-    "react-router-dom": "^6.26.2",
-    "react-scripts": "^5.0.1",
-    "react-toastify": "^10.0.5",
-    "web-vitals": "^2.1.4"
+    "react-router": "7.18.8",
+    "react-toastify": "^10.0.5"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
+    "start": "vite --host 127.0.0.1 --port 3000 --strictPort",
+    "dev": "vite --host 127.0.0.1 --port 3000 --strictPort",
+    "lint": "eslint src --max-warnings=0",
+    "build": "npm run lint && vite build",
+    "test": "vitest run",
+    "preview": "vite preview --host 127.0.0.1 --port 3000 --strictPort"
   },
   "browserslist": {
     "production": [
@@ -53,8 +39,22 @@
     ]
   },
   "devDependencies": {
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.47",
-    "tailwindcss": "^3.4.12"
+    "autoprefixer": "10.7.1",
+    "postcss": "8.5.35",
+    "tailwindcss": "^3.4.12",
+    "vite": "8.4.6",
+    "@vitejs/plugin-react": "6.4.0",
+    "vitest": "5.1.2",
+    "jsdom": "31.3.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/jest-dom": "8.0.0",
+    "eslint": "9.39.5",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

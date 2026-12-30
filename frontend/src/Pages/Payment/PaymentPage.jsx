@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 export default function PaymentPage() {
     return <main className="min-h-screen bg-gray-900 text-white p-8">

@@ -1,5 +1,7 @@
 # College API readiness and dependency security — 30 December 2026
 
+This document records the earlier backend slice. The subsequent [frontend modernization QA](frontend-modernization-qa.md) supersedes the old 77-finding CRA audit and frontend build commands.
+
 ## Verified defect and fixes
 
 At candidate `826dff4` the real Node entrypoint returned HTTP 200 "API is running..." while its disposable MongoDB address was unreachable, and `/healthz` was 404. The server listened before its database connection resolved. The production command used a development watcher; an unused cron module and payment dependencies remained. The audit of its installed server runtime graph reported 17 known findings (3 critical, 9 high, 5 moderate).
