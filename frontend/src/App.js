@@ -31,6 +31,7 @@ const Dashboard = lazy(() => import("./Pages/Dashboard"));
 const StudentDashBoard = lazy(() => import("./Pages/StudentDashboard/StudentDashBoard"));
 const StudentHome = lazy(() => import("./Pages/StudentDashboard/StudentHome"));
 const StudentLogin = lazy(() => import("./Pages/StudentDashboard/StudentLogin.jsx"));
+const StudySupport = lazy(() => import("./Pages/StudentDashboard/StudySupport.jsx"));
 const StudentRegistration = lazy(() => import("./Pages/StudentDashboard/StudentRegistration.jsx"));
 const StudentSubject = lazy(() => import("./Pages/StudentDashboard/StudentSubject.jsx"));
 const StudentProfile = lazy(() => import("./Pages/StudentDashboard/StudentProfile.jsx"));
@@ -145,6 +146,7 @@ const StudentRoutes = () => {
             <Route index element={<StudentHome />} />
             <Route path='home' element={<StudentHome />} />
             <Route path='subjects' element={<StudentSubject />} />
+            <Route path="study-support" element={<StudySupport />} />
             <Route path='fees' element={<StudentFees />} />
             <Route path='feesPayment' element={<StudentFeesPayment />} />
             <Route path='profile' element={<StudentProfile />} />

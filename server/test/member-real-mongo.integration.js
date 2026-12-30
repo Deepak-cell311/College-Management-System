@@ -87,7 +87,7 @@ test("teacher sees own profile, minimal assigned roster, cannot read other class
     assert.equal((await call("/Teacher/TeacherSubject","PUT",{},teacherToken)).status,403);
 });
 test("mixed class and subject batches fail before any attendance write; assigned teacher can save",async()=>{
-    const date="2026-12-30T10:00:00Z";
+    const date="2026-11-30T10:00:00Z";
     const entry=(s,status="Present")=>({studentId:id(s),status,date});
     const path="/Student/StudentAttendances";
     for(const body of [{subjectId:id(sub1),attendanceData:[entry(student1),entry(student3)]},{subjectId:id(sub2),attendanceData:[entry(student3)]}]) {
@@ -126,6 +126,46 @@ test("admin enrolls teacher only in matching unassigned class subject",async()=>
     const login=await call("/Teacher/TeacherLogin","POST",{email:payload.email,password:pass});
     assert.equal(login.status,200);
     assert.equal((await call("/Student/ClassStudents/"+id(cl2),"GET",undefined,login.body.token)).status,200);
+});
+test("study support is own-account, role-limited, read-only and uses current class records",async()=>{
+    const path="/Student/StudySupport";
+    assert.equal((await call(path)).status,401);
+    assert.equal((await call(path,"GET",undefined,teacherToken)).status,403);
+    assert.equal((await call(path,"GET",undefined,adminToken)).status,403);
+    assert.equal((await call(path+"?studentId="+id(student3),"GET",undefined,studentToken)).status,400);
+    const samples=[
+      {subName:sub1.subName,date:new Date("2026-10-01"),status:"Present"},
+      {subName:sub1.subName,date:new Date("2026-10-02"),status:"Present"},
+      {subName:sub1.subName,date:new Date("2026-10-03"),status:"Present"},
+      {subName:sub1.subName,date:new Date("2026-10-04"),status:"Present"},
+      {subName:sub2.subName,date:new Date("2026-10-05"),status:"Absent"}
+    ];
+    await Student.updateOne({_id:student1._id},{$set:{attendance:samples}});
+    const before=JSON.stringify((await Student.findById(student1._id)).toObject());
+    const r=await call(path,"GET",undefined,studentToken);
+    assert.equal(r.status,200);assert.equal(r.cache,"no-store");
+    assert.equal(r.body.model,"fictional-centroid-v1");assert.equal(r.body.subjects.length,1);
+    assert.equal(r.body.subjects[0].name,sub1.subName);assert.equal(r.body.subjects[0].recordedSessions,4);assert.equal(r.body.subjects[0].action,"maintain");
+    // No raw credential, other identity, foreign records or gender/grade inference.
+    assert.ok(!JSON.stringify(r.body).includes(id(student3)));assert.ok(!JSON.stringify(r.body).includes("password"));
+    assert.equal(JSON.stringify((await Student.findById(student1._id)).toObject()),before);
+    await Student.updateOne({_id:student1._id},{$push:{attendance:[
+      {subName:sub1.subName,date:new Date("2026-10-06"),status:"Absent"},
+      {subName:sub1.subName,date:new Date("2026-10-07"),status:"Absent"},
+      {subName:sub1.subName,date:new Date("2026-10-08"),status:"Absent"}]}});
+    const latest=await call(path,"GET",undefined,studentToken);
+    assert.equal(latest.body.subjects[0].absent,3);assert.equal(latest.body.subjects[0].action,"rebuild_routine");
+    const second=await call("/Student/StudentLogin","POST",{name:student2.name,rollNum:102,password:pass});
+    const own=await call(path,"GET",undefined,second.body.token);
+    assert.equal(own.body.subjects[0].recordedSessions,1);
+    assert.equal(own.body.subjects[0].action,"insufficient");
+    // Model receives only a bounded stored suffix; it abstains when evidence is incomplete.
+    await Student.updateOne({_id:student2._id},{$set:{attendance:Array.from({length:1001},(_,i)=>({subName:sub1.subName,date:new Date("2026-09-01"),status:i===0?"Absent":"Present"}))}});
+    const bounded=await call(path,"GET",undefined,second.body.token);
+    assert.equal(bounded.body.truncatedHistory,true);
+    assert.equal(bounded.body.subjects[0].recordedSessions,1);
+    assert.equal(bounded.body.subjects[0].absent,0);
+
 });
 test("deleted identities invalidate an existing signed token",async()=>{
     await Student.deleteOne({_id:student1._id});

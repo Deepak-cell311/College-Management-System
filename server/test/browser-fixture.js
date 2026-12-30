@@ -26,7 +26,7 @@ app.use(express.static(build)); app.get("*",(_req,res)=>res.sendFile(path.join(b
     const subject=await Subject.create({subName:"QA Logic",subCode:"QL",sclassName:course._id,sessions:"20"});
     const teacher=await Teacher.create({name:"Fictional Teacher",email:"teacher@example.invalid",password,teachSclass:course._id,teachSubject:subject._id});
     await Subject.updateOne({_id:subject._id},{$set:{teacher:teacher._id}});
-    await Student.create([{name:"Fictional One",rollNum:101,password,sclassName:course._id},{name:"Fictional Two",rollNum:102,password,sclassName:course._id},{name:"Fictional Three",rollNum:103,password,sclassName:other._id}]);
+    await Student.create([{name:"Fictional One",rollNum:101,password,sclassName:course._id,attendance:["2026-10-01","2026-10-02","2026-10-03"].map(date=>({date:new Date(date),status:"Present",subName:subject.subName}))},{name:"Fictional Two",rollNum:102,password,sclassName:course._id},{name:"Fictional Three",rollNum:103,password,sclassName:other._id}]);
     await Admin.create({name:"Fictional Admin",email:"admin@example.invalid",password});
     await Fee.create({courseName:course._id,heads:"QA Tuition",semester1:100,semester2:100,semester3:100,semester4:100,semester5:100,semester6:100});
     app.listen(5000,"127.0.0.1",()=>console.log("QA_READY"));
