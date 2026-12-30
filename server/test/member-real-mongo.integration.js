@@ -167,6 +167,65 @@ test("study support is own-account, role-limited, read-only and uses current cla
     assert.equal(bounded.body.subjects[0].absent,0);
 
 });
+
+test("demo fee ledger uses server-owned quotes, unique atomic receipt, and own current class only",async()=>{
+    const Fee=require("../models/StudentModel/feesSchema");
+    const Receipt=require("../models/StudentModel/demoFeeReceiptSchema");
+    const route="/Fees/demo";
+    const row=await Fee.create({courseName:cl1._id,heads:"QA Tuition",semester1:123.45,semester2:0,semester3:100,semester4:100,semester5:100,semester6:100});
+    await Fee.create({courseName:cl1._id,heads:"QA Library",semester1:1.23,semester2:0,semester3:10,semester4:10,semester5:10,semester6:10});
+    await Fee.create({courseName:cl2._id,heads:"QA Other Tuition",semester1:999,semester2:999,semester3:999,semester4:999,semester5:999,semester6:999});
+    assert.equal((await call(route)).status,401);
+    for(const t of [teacherToken,adminToken]){
+        assert.equal((await call(route,"GET",undefined,t)).status,403);
+        assert.equal((await call(route,"POST",{},t)).status,403);
+    }
+    const initial=await call(route,"GET",undefined,studentToken);
+    assert.equal(initial.status,200);assert.equal(initial.cache,"no-store");assert.equal(initial.body.simulation,true);
+    assert.equal(initial.body.semesters[0].quote.amountMinor,12468);
+    assert.equal(initial.body.semesters[1].quote.amountMinor,0);
+    assert.equal(initial.body.semesters[0].receipt,null);
+    const first={semester:1,quote:initial.body.semesters[0].quote.quote};
+    assert.equal((await call(route+"?studentId="+id(student2),"GET",undefined,studentToken)).status,400);
+    for(const body of [{...first,amountMinor:1},{...first,currency:"USD"},{...first,studentId:id(student2)},{...first,semester:"1"},{...first,quote:"a".repeat(64)}]){
+        assert.ok([400,409].includes((await call(route,"POST",body,studentToken)).status));
+    }
+    assert.equal(await Receipt.countDocuments(),0);
+    const attempts=await Promise.all(Array.from({length:12},()=>call(route,"POST",first,studentToken)));
+    assert.equal(attempts.filter(r=>r.status===201).length,1);
+    assert.equal(attempts.filter(r=>r.status===200).length,11);
+    const receipt=attempts[0].body.receipt;
+    for(const result of attempts){assert.deepEqual(result.body.receipt,receipt);assert.equal(result.cache,"no-store");}
+    assert.equal(receipt.amountMinor,12468);assert.equal(receipt.currency,"INR");assert.equal(receipt.simulation,true);
+    assert.equal(await Receipt.countDocuments(),1);
+    const second=await call("/Student/StudentLogin","POST",{name:student2.name,rollNum:102,password:pass});
+    const secondRead=await call(route,"GET",undefined,second.body.token);
+    assert.equal(secondRead.body.semesters[0].receipt,null);
+    assert.equal((await call(route,"POST",first,second.body.token)).status,409);
+    const third=await call("/Student/StudentLogin","POST",{name:student3.name,rollNum:103,password:pass});
+    assert.equal((await call(route,"GET",undefined,third.body.token)).body.semesters[0].quote.amountMinor,99900);
+    await Fee.updateOne({_id:row._id},{$set:{semester1:400,semester2:25}});
+    const changed=await call(route,"GET",undefined,studentToken);
+    assert.equal(changed.body.semesters[0].quote.amountMinor,40123);
+    assert.deepEqual(changed.body.semesters[0].receipt,receipt);
+    assert.deepEqual((await call(route,"POST",first,studentToken)).body.receipt,receipt);
+    assert.equal((await call(route,"POST",{semester:2,quote:initial.body.semesters[1].quote.quote},studentToken)).status,409);
+    assert.equal(await Receipt.countDocuments(),1);
+    // duplicate fee heads and ambiguous amounts must not be silently totalled.
+    const duplicate=await Fee.create({courseName:cl1._id,heads:" qa tuition ",semester1:5,semester2:5,semester3:5,semester4:5,semester5:5});
+    assert.equal((await call(route,"GET",undefined,studentToken)).body.semesters[1].quote,null);
+    await Fee.deleteOne({_id:duplicate._id});
+    await Fee.updateOne({_id:row._id},{$set:{semester2:0.001}});
+    assert.equal((await call(route,"GET",undefined,studentToken)).body.semesters[1].quote,null);
+    await Student.updateOne({_id:student1._id},{$set:{sclassName:cl2._id}});
+    const moved=await call(route,"GET",undefined,studentToken);
+    assert.equal(moved.body.semesters[0].receipt,null);
+    assert.equal(moved.body.semesters[0].quote.amountMinor,99900);
+    assert.equal((await call(route,"POST",first,studentToken)).status,409);
+    await Student.updateOne({_id:student1._id},{$set:{sclassName:cl1._id}});
+    assert.deepEqual((await call(route,"GET",undefined,studentToken)).body.semesters[0].receipt,receipt);
+});
+
 test("deleted identities invalidate an existing signed token",async()=>{
     await Student.deleteOne({_id:student1._id});
     assert.equal((await call("/Student/Student/"+id(student1),"GET",undefined,studentToken)).status,401);

@@ -51,6 +51,29 @@ with sync_playwright() as p:
     expect(page.get_by_text("QA Tuition",exact=True).first).to_be_visible()
     page.goto(BASE+"/student/feesPayment")
     expect(page.get_by_text("No money will be charged here.",exact=False)).to_be_visible()
+    expect(page.get_by_role("button",name="Record semester 1 simulation")).to_be_visible()
+    with page.expect_response(lambda r:r.url.endswith("/Fees/demo") and r.request.method=="POST") as recorded:
+        page.get_by_role("button",name="Record semester 1 simulation").click()
+    assert recorded.value.status==201 and recorded.value.json()["receipt"]["amountMinor"]==10000
+    expect(page.get_by_text("Simulation recorded:",exact=False)).to_be_visible()
+    reference=recorded.value.json()["receipt"]["reference"]
+    page.reload()
+    expect(page.get_by_text(reference,exact=False)).to_be_visible()
+    # Simulate losing a successful response after the real server has persisted.
+    def lose(route):
+        if route.request.method=="POST":
+            upstream=route.fetch()
+            assert upstream.status==201
+            route.abort()
+        else:
+            route.continue_()
+    page.route("**/Fees/demo",lose)
+    page.get_by_role("button",name="Record semester 2 simulation").click()
+    expect(page.get_by_role("alert")).to_contain_text("Recording not confirmed")
+    expect(page.get_by_role("button",name="Record semester 2 simulation")).to_have_count(0)
+    page.unroute("**/Fees/demo",lose)
+    page.get_by_role("button",name="Refresh demo records").click()
+    expect(page.get_by_text("Simulation recorded:",exact=False)).to_have_count(2)
     page.get_by_role("button",name="Logout").click()
     assert page.evaluate("sessionStorage.getItem('CollegeStudentToken')") is None
     page.goto(BASE+"/StudentRegistration")
@@ -63,7 +86,7 @@ with sync_playwright() as p:
     page.get_by_role("link",name="Enroll student").click()
     expect(page.get_by_role("heading",name="Student Registration")).to_be_visible()
     assert not errors, errors
-    print("PASS desktop teacher actual roster/save, student readback/AI recommendations/refresh/fees/logout, admin enrollment guard")
+    print("PASS desktop teacher actual roster/save, student readback/AI/fees simulation persistence and lost-response recovery/logout, admin enrollment guard")
     ctx.close()
     mobile=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
     mobile.route("**/*",lambda route: route.continue_() if route.request.url.startswith(BASE+"/") or route.request.url.startswith("data:") else route.abort())
@@ -78,5 +101,13 @@ with sync_playwright() as p:
     expect(m.get_by_role("heading",name="AI study support")).to_be_visible()
     expect(m.get_by_text("Not enough reliable records",exact=True)).to_be_visible()
     assert m.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
-    print("PASS mobile student actual login, reload, AI navigation, insufficient data and no horizontal page overflow")
+    m.goto(BASE+"/student/feesPayment")
+    expect(m.get_by_role("button",name="Record semester 1 simulation")).to_be_visible()
+    expect(m.get_by_text("Simulation recorded:",exact=False)).to_have_count(0)
+    m.get_by_role("button",name="Record semester 1 simulation").click()
+    expect(m.get_by_text("Simulation recorded:",exact=False)).to_have_count(1)
+    m.reload()
+    expect(m.get_by_text("Simulation recorded:",exact=False)).to_have_count(1)
+    assert m.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    print("PASS mobile student login, AI navigation, isolated fee simulation/reload and no horizontal page overflow")
     browser.close()

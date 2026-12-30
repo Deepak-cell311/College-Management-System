@@ -36,6 +36,6 @@ export default function StudentFees() {
             </table>
         </div>}
         <p className="mt-6">Online payment is currently disabled. No payment details are collected.</p>
-        <Link className="inline-block mt-3 underline" to="/student/feesPayment">Payment status</Link>
+        <Link className="inline-block mt-3 underline" to="/student/feesPayment">Practice fee ledger</Link>
     </section>;
 }
