@@ -1,7 +1,6 @@
 // Only run against an explicitly enabled disposable loopback database.
 const {test,before,after}=require("node:test");
 const assert=require("node:assert/strict");
-const express=require("express");
 const mongoose=require("mongoose");
 const bcrypt=require("bcryptjs");
 const jwt=require("jsonwebtoken");
@@ -17,8 +16,8 @@ const secret=crypto.randomBytes(40).toString("hex");
 process.env.JWT_SECRET=secret;
 const pass="fictional-qa-pass";
 let server,base,cl1,cl2,sub1,sub2,student1,student2,student3,teacher,adminToken,studentToken,teacherToken;
-const app=express(); app.use(express.json());
-for (const [prefix,route] of [["Admin","AdminRoute/adminRoute"],["Student","StudentRoute/studentRoute"],["Teacher","TeacherRoute/teacherRoute"],["Sclass","StudentRoute/sclassRoute"],["Notice","AdminRoute/noticeRoute"],["Fees","StudentRoute/feesRoute"],["Complain","StudentRoute/complainRoute"],["Subject","TeacherRoute/subjectRoute"],["payment","AdminRoute/paymentRoute"]]) app.use("/"+prefix,require("../routes/"+route));
+const {createApp}=require("../index");
+const app=createApp({origins:new Set(["https://qa.example.invalid"])});
 const id=x=>String(x._id);
 async function call(path,method="GET",body,token) {
     const res=await fetch(base+path,{method,headers:{...(body!==undefined?{"Content-Type":"application/json"}:{}),...(token?{Authorization:"Bearer "+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});
@@ -226,6 +225,56 @@ test("demo fee ledger uses server-owned quotes, unique atomic receipt, and own c
     assert.deepEqual((await call(route,"GET",undefined,studentToken)).body.semesters[0].receipt,receipt);
 });
 
+test("real app readiness, CORS and bounded bodies are enforced",async()=>{
+    for(const path of ["/","/livez","/healthz"]){
+        const r=await fetch(base+path);
+        assert.equal(r.status,200);assert.equal(r.headers.get("cache-control"),"no-store");
+    }
+    const accepted=await fetch(base+"/Fees/demo",{method:"OPTIONS",headers:{Origin:"https://qa.example.invalid","Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type"}});
+    assert.equal(accepted.status,204);assert.equal(accepted.headers.get("access-control-allow-origin"),"https://qa.example.invalid");
+    const denied=await fetch(base+"/Admin/AdminLogin",{method:"POST",headers:{Origin:"https://qa.example.invalid.attacker.test","Content-Type":"application/json"},body:"{}"});
+    assert.equal(denied.status,403);assert.equal(denied.headers.get("access-control-allow-origin"),null);
+    assert.equal((await call("/Admin/AdminLogin","POST",{email:"x".repeat(140000)})).status,413);
+    const malformed=await fetch(base+"/Admin/AdminLogin",{method:"POST",headers:{"Content-Type":"application/json"},body:"{"});
+    assert.equal(malformed.status,400);
+    assert.equal((await call("/not-a-route")).status,404);
+});
+test("authenticated bounded image flow uses fake provider only and returns no password",async()=>{
+    const {Writable}=require("node:stream");
+    const cloudinary=require("cloudinary").v2;
+    const prior=cloudinary.uploader.upload_stream;
+    let calls=0;
+    const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZlkAAAAASUVORK5CYII=","base64");
+    cloudinary.uploader.upload_stream=(options,callback)=>{
+        calls++; assert.equal(options.resource_type,"image");
+        let buffers=[];
+        return new Writable({write(chunk,_encoding,done){buffers.push(chunk);done();},final(done){assert.deepEqual(Buffer.concat(buffers),png);callback(null,{public_id:"qa/fictional",secure_url:"https://example.invalid/qa.png"});done();}});
+    };
+    async function upload(path,key,account,token,bytes=png,type="image/png"){
+        const data=new FormData();data.set(key,account);data.set("image",new Blob([bytes],{type}),"qa.png");
+        return fetch(base+path,{method:"POST",headers:token?{Authorization:"Bearer "+token}:{},body:data});
+    }
+    try{
+        const path="/Student/StudentProfile";
+        assert.equal((await upload(path,"studentId",id(student1),null)).status,401);
+        assert.equal((await upload(path,"studentId",id(student2),studentToken)).status,403);
+        assert.equal((await upload(path,"studentId",id(student1),studentToken,Buffer.alloc(20))).status,400);
+        assert.equal((await upload(path,"studentId",id(student1),studentToken,Buffer.alloc(5*1024*1024+1))).status,413);
+        assert.equal(calls,0);
+        const adminId=jwt.verify(adminToken,secret).sub;
+        for(const [route,key,account,token,role,Model] of [
+            [path,"studentId",id(student1),studentToken,"student",Student],
+            ["/Teacher/TeacherProfile","teacherId",id(teacher),teacherToken,"teacher",Teacher],
+            ["/Admin/Admin/profileImage","adminId",adminId,adminToken,"admin",Admin]
+        ]){
+            const r=await upload(route,key,account,token);
+            assert.equal(r.status,200,route);
+            const obj=await r.json();assert.equal(obj[role].password,undefined);
+            assert.equal((await Model.findById(account)).images.at(-1).url,"https://example.invalid/qa.png");
+        }
+        assert.equal(calls,3);
+    } finally {cloudinary.uploader.upload_stream=prior;}
+});
 test("deleted identities invalidate an existing signed token",async()=>{
     await Student.deleteOne({_id:student1._id});
     assert.equal((await call("/Student/Student/"+id(student1),"GET",undefined,studentToken)).status,401);

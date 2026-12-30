@@ -1,3 +1,4 @@
+const { parseProfileUpload, profileImage } = require("../../lib/profile-upload");
 const router = require('express').Router();
 const { adminLogIn, deleteAdmin, getAdminDetail, updateAdmin, uploadProfileImage } = require('../../controllers/AdminController/admin-controller.js');
 
@@ -7,6 +8,6 @@ router.post('/AdminLogin', adminLogIn);
 router.get("/Admin/:id", requireAdmin, ownPath, getAdminDetail);
 router.delete("/Admin/:id", requireAdmin, ownPath, deleteAdmin);
 router.put("/Admin/:id", requireAdmin, ownPath, updateAdmin);
-router.post("/Admin/profileImage", requireAdmin, ownAdmin(req => req.body.adminId), uploadProfileImage);
+router.post("/Admin/profileImage", requireAdmin, parseProfileUpload, ownAdmin(req => req.body.adminId), profileImage, uploadProfileImage);
 
 module.exports = router;

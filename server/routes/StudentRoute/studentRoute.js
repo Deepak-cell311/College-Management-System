@@ -1,3 +1,4 @@
+const { parseProfileUpload, profileImage } = require("../../lib/profile-upload");
 const router = require('express').Router();
 const { requireMember, ownOrAdmin, classOrAdmin } = require("../../lib/member-auth");
 const {studySupport}=require("../../controllers/StudentController/study-support-controller");
@@ -6,7 +7,7 @@ const { studentRegister, studentLogIn, uploadStudentProfile, getStudents, getStu
 
 router.post('/StudentReg', requireAdmin, studentRegister);                                                        //done
 router.post('/StudentLogin', studentLogIn);                                           //done
-router.post('/StudentProfile', requireMember('student'), ownOrAdmin(req => req.body.studentId), uploadStudentProfile)                                                //done
+router.post('/StudentProfile', requireMember('student'), parseProfileUpload, ownOrAdmin(req => req.body.studentId), profileImage, uploadStudentProfile)                                                //done
 router.get("/StudySupport", requireMember("student"), studySupport);
 router.get("/Students/", requireAdmin, getStudents);                                                              //done
 router.get("/Student/:id", requireMember('admin','student'), ownOrAdmin(req => req.params.id), getStudentDetail);                                                       //done

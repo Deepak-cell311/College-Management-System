@@ -1,8 +1,8 @@
+const { uploadProfile } = require("../../lib/profile-upload");
 const bcrypt = require('bcryptjs');
 const Teacher = require('../../models/TeacherModel/teacherSchema.js');
 const Subject = require('../../models/TeacherModel/subjectSchema.js');
 const Sclass = require("../../models/StudentModel/sclassSchema.js")
-const cloudinary = require("cloudinary").v2
 const jwt = require("jsonwebtoken");
 
 const teacherRegister = async (req, res) => {
@@ -95,7 +95,7 @@ const updateTeacherSubject = async (req, res) => {
         const updatedTeacher = await Teacher.findByIdAndUpdate(
             teacherId,
             { teachSubject },
-            { new: true }
+            { returnDocument: 'after' }
         );
         await Subject.findByIdAndUpdate(teachSubject, { teacher: updatedTeacher._id });
         res.send(updatedTeacher);
@@ -197,19 +197,18 @@ const uploadTeacherProfile = async (req, res) => {
         const file = req.files.image;
 
         // Uploading image in cloudinary
-        const result = await cloudinary.uploader.upload(file.tempFilePath, {
-            folder: "teacherProfile"         // Make this on cloudinary
-        })
+        const result = await uploadProfile(file, "teacherProfile")
 
         // Save image details to MongoDB
         const updatingTeacher = await Teacher.findByIdAndUpdate(
             teacherId,
             { $push: { images: { public_id: result.public_id, url: result.secure_url } } },
-            { new: true }
+            { returnDocument: 'after' }
         )
 
         if (!updatingTeacher) { return res.status(400).json({ message: "Teacher not found" }) }
 
+        updatingTeacher.password = undefined;
         res.status(200).json({
             message: "Image upload successfully",
             imageUrl: result.secure_url,
@@ -217,8 +216,7 @@ const uploadTeacherProfile = async (req, res) => {
         })
 
     } catch (error) {
-        console.error("Image upload failed", error)
-        res.status(500).json({ message: "Image upload failed", error: error.message })
+        res.status(500).json({ message: "Image upload failed" })
     }
 }
 

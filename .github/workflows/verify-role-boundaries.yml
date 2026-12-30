@@ -37,6 +37,8 @@ jobs:
           done
           "$D/bin/mongod" --version
           COLLEGE_DISPOSABLE_TEST=yes COLLEGE_QA_MONGO="mongodb://127.0.0.1:27029/college_qa_$(openssl rand -hex 8)" node --test test/member-real-mongo.integration.js
+          COLLEGE_DISPOSABLE_TEST=yes COLLEGE_QA_MONGOD="$D/bin/mongod" node --test test/production-startup.integration.js
+      - run: npm audit --omit=dev --audit-level=moderate
   frontend:
     runs-on: ubuntu-latest
     container:

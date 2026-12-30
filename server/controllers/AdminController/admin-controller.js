@@ -1,3 +1,4 @@
+const { uploadProfile } = require("../../lib/profile-upload");
 const dotenv = require('dotenv');
 dotenv.config();
 const bcrypt = require('bcryptjs');
@@ -84,7 +85,7 @@ const updateAdmin = async (req, res) => {
         }
         let result = await Admin.findByIdAndUpdate(req.params.id,
             { $set: { name: name.trim() } },
-            { new: true, runValidators: true })
+            { returnDocument: 'after', runValidators: true })
         if (!result) return res.status(404).json({ message: "Admin not found" });
         result.password = undefined;
         return res.send(result)
@@ -113,9 +114,7 @@ const uploadProfileImage = async (req, res) => {
         }
 
         // Upload file to Cloudinary
-        const result = await cloudinary.uploader.upload(file.tempFilePath, {
-            folder: "profileImages", resource_type: "image"
-        });
+        const result = await uploadProfile(file, "profileImages");
 
         // Save image details to MongoDB
         const updatedAdmin = await Admin.findByIdAndUpdate(
@@ -123,7 +122,7 @@ const uploadProfileImage = async (req, res) => {
             {
                 $push: { images: { public_id: result.public_id, url: result.secure_url } }
             },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!updatedAdmin) {
@@ -138,8 +137,7 @@ const uploadProfileImage = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Image Upload Error:", error);
-        return res.status(500).json({ message: "Image upload failed", error: error.message });
+        return res.status(500).json({ message: "Image upload failed" });
     }
 };
 

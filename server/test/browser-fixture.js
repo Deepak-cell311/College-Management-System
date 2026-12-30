@@ -13,8 +13,10 @@ const Teacher=require("../models/TeacherModel/teacherSchema");
 const Class=require("../models/StudentModel/sclassSchema");
 const Subject=require("../models/TeacherModel/subjectSchema");
 const Fee=require("../models/StudentModel/feesSchema");
-const app=express(); app.use(express.json());
-for(const [prefix,route] of [["Admin","AdminRoute/adminRoute"],["Student","StudentRoute/studentRoute"],["Teacher","TeacherRoute/teacherRoute"],["Sclass","StudentRoute/sclassRoute"],["Notice","AdminRoute/noticeRoute"],["Fees","StudentRoute/feesRoute"],["Complain","StudentRoute/complainRoute"],["Subject","TeacherRoute/subjectRoute"],["payment","AdminRoute/paymentRoute"]]) app.use("/"+prefix,require("../routes/"+route));
+const app=express();
+const api=require("../index").createApp({origins:new Set(["http://127.0.0.1:5000"])});
+const apiPrefixes=new Set(["Admin","Student","Teacher","Sclass","Notice","Fees","Complain","Subject","payment","healthz","livez"]);
+app.use((req,res,next)=>apiPrefixes.has(req.path.split("/")[1])?api(req,res,next):next());
 const build=path.resolve(__dirname,"../../frontend/build");
 app.use(express.static(build)); app.get("*",(_req,res)=>res.sendFile(path.join(build,"index.html")));
 (async()=>{

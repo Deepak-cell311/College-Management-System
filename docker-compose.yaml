@@ -4,9 +4,7 @@ services:
     ports:
       - "3000:3000" # Ports must be a list, even if there's only one port mapping
     environment:
-      REACT_APP_RAZORPAY_KEY_ID: ${REACT_APP_RAZORPAY_KEY_ID}
-      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
-      BACKEND_URL: ${BACKEND_URL}
+      REACT_APP_API_URL: ${REACT_APP_API_URL:-http://localhost:5000}
 
     restart: always
 
@@ -22,9 +20,9 @@ services:
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
       MONGO_URL: ${MONGO_URL}
-      PORT: ${PORT}
-      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
-      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+      PORT: 5000
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:3000}
+      NODE_ENV: development
       JWT_SECRET: ${JWT_SECRET}
 
     restart: always

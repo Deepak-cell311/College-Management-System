@@ -205,3 +205,6 @@ Students can view their own recorded attendance sample and personalized study su
 
 ### Practice fee ledger (candidate)
 Signed-in students can record and review a persistent **simulated** fee snapshot for each semester from their current course. The server computes INR values; repeated and concurrent requests return the original unique record. Real payments remain disabled. [API, data model, limitations and QA](docs/demo-fee-ledger-qa.md).
+
+### API production readiness and security
+The pending release candidate validates startup configuration and database readiness, bounds authenticated profile image uploads, and uses a fixed backend dependency graph. The backend runtime audit is clear as of the documented scan; the legacy frontend graph still has known findings. See [production readiness, exact setup, QA and deployment gates](docs/production-readiness-qa.md). This candidate is not yet deployed to production.

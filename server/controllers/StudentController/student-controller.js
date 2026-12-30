@@ -1,10 +1,10 @@
+const { uploadProfile } = require("../../lib/profile-upload");
 const dotenv = require("dotenv")
 dotenv.config()
 const bcrypt = require('bcryptjs');
 const Student = require('../../models/StudentModel/studentSchema.js');
 const Subject = require('../../models/TeacherModel/subjectSchema.js');
 const Sclass = require('../../models/StudentModel/sclassSchema.js');
-const cloudinary = require('cloudinary').v2
 const jwt = require("jsonwebtoken")
 
 const {validId} = require("../../lib/member-auth");
@@ -169,7 +169,7 @@ const updateStudent = async (req, res) => {
         }
         let result = await Student.findByIdAndUpdate(req.params.id,
             { $set: req.body },
-            { new: true })
+            { returnDocument: 'after' })
         result.password = undefined;
         res.send(result)
     } catch (err) {
@@ -332,19 +332,18 @@ const uploadStudentProfile = async (req, res) => {
         const file = req.files.image;
 
         // Uploading image in cloudinary
-        const result = await cloudinary.uploader.upload(file.tempFilePath, {
-            folder: "studentProfile"         // Make this on cloudinary
-        })
+        const result = await uploadProfile(file, "studentProfile")
 
         // Save image details to MongoDB
         const updatingStudent = await Student.findByIdAndUpdate(
             studentId,
             { $push: { images: { public_id: result.public_id, url: result.secure_url } } },
-            { new: true }
+            { returnDocument: 'after' }
         )
 
         if (!updatingStudent) { return res.status(400).json({ message: "Student not found" }) }
 
+        updatingStudent.password = undefined;
         res.status(200).json({
             message: "Image upload successfully",
             imageUrl: result.secure_url,
@@ -352,8 +351,7 @@ const uploadStudentProfile = async (req, res) => {
         })
 
     } catch (error) {
-        console.error("Image upload failed", error)
-        res.status(500).json({ message: "Image upload failed", error: error.message })
+        res.status(500).json({ message: "Image upload failed" })
     }
 }
 module.exports = { studentRegister, studentLogIn, getStudents, getStudentDetail, deleteStudents, classStudents, deleteStudent, updateStudent, studentAttendance, studentAttendances, deleteStudentsByClass, updateExamResult, clearAllStudentsAttendanceBySubject, clearAllStudentsAttendance, removeStudentAttendanceBySubject, removeStudentAttendance, uploadStudentProfile };
