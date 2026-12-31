@@ -1,6 +1,6 @@
 # 📘 College Management System
 
-A comprehensive College Management System built using the **MERN (MongoDB, Express, React, Node.js)** stack. This system is designed to streamline college administration processes, providing individual dashboards for admins, teachers, and students. It enables efficient management of college resources, attendance, fees, subjects, and more.
+A role-based College Management System using **MongoDB, Express, React, Vite and Node.js**. It includes administrator, teacher and student workspaces, class-scoped attendance, local AI study support and a simulated fee ledger. This is a portfolio/demo application; do not use real student records until deployment, recovery and privacy controls are independently validated.
 ![_- visual selection](https://github.com/user-attachments/assets/56a912f9-db89-4490-9883-fb11b0e1b36a)
 
 ### Performance
@@ -15,20 +15,19 @@ This College Management System is developed to assist college administrators in 
 ## 🛠️ Key Features
 
 ### Admin Dashboard
-- **User Management**: Create, update, and delete user accounts for students, teachers, and staff.
-- **Subject Management**: Manage subject information and assign subjects to teachers.
-- **Fee Management**: Track and manage fee payments from students.
-- **Attendance Tracking**: Monitor attendance records for both students and teachers.
+- Administrator-managed student and teacher enrollment, class/subject management and signed access control.
+- Admin-only student password reset API; a dedicated reset screen is still planned.
+- Class and attendance management with authorization checks. Real fee collection is disabled.
 
 ### Teacher Dashboard
 - **Class Management**: View assigned classes, manage student attendance, and record session details.
 - **Attendance Management**: Track daily attendance of students in assigned classes.
-- **Performance Monitoring**: Access student progress and performance data.
+- View assigned class records and attendance within the permitted scope.
 
 ### Student Dashboard
 - **Profile Overview**: View personal details, class schedule, and assigned subjects.
-- **Attendance and Fee Details**: Track attendance records and check fee payment status.
-- **Class Resources**: Access materials and announcements related to their enrolled subjects.
+- Own attendance records and AI Study Assistant with advisory suggestions from an original local fictional-example classifier.
+- Simulated semester fee snapshots and duplicate-safe receipts; no real payments.
 
 ---
 
@@ -45,14 +44,14 @@ This College Management System is developed to assist college administrators in 
 
 ## 🚀 Getting Started
 
-**Source:** this README describes the pending security/reliability candidate, not proof of production deployment. The public main branch may be older. Review [current pull request #2](https://github.com/Deepak-cell311/College-Management-System/pull/2).
+**Release status (1 January 2027):** [PR #2](https://github.com/Deepak-cell311/College-Management-System/pull/2) was merged into main at `4b3f665eead917194fd62723a833c7435001c228`. Both [main CI jobs](https://github.com/Deepak-cell311/College-Management-System/actions/runs/53030442313) passed. The [production Vercel frontend](https://college-management-system-nine.vercel.app/) is READY, with homepage and student deep link returning HTTP 200. This does not establish that the hosted Render backend/database has been upgraded or that hosted login works. The backend recovery/configuration, coordinated rollout and isolated hosted test account provisioning remain separate gates.
 
 Prerequisites: Git, Node.js 24.24.0/npm 11, and an isolated local MongoDB 7 (7.0.24 used in QA). No Redis dependency or payment keys are needed.
 
 ```bash
 git clone https://github.com/Deepak-cell311/College-Management-System.git
 cd College-Management-System
-git switch fix/admin-destructive-route-auth
+git switch main
 cd server
 npm ci --ignore-scripts
 npm test
@@ -78,7 +77,27 @@ For PowerShell, set the same environment variables using $env:NAME="value"; gene
 
 The browser's only configured public API value is VITE_API_URL (legacy REACT_APP_API_URL is accepted for compatibility). Real hosted use must specify the intended HTTPS origin; HTTP is allowed only on loopback. An empty database does not have any login accounts. The public registration page explains administrator-managed enrollment and does not collect credentials.
 
-To demonstrate with fictional accounts without creating actual college records, use the exact disposable browser fixture in [frontend migration QA](docs/frontend-modernization-qa.md). It serves the compiled UI and real API together on port 5000 and seeds a new loopback database. It must never be pointed at an existing college DB.
+### Local demo: administrator and student test logins
+
+The verified fictional fixture is for localhost only, not a hosted account provisioner. Stop any other service on port 5000. With a local MongoDB process running on port 27029, from the cloned repository root in Bash:
+
+```bash
+cd frontend
+npm ci --ignore-scripts
+VITE_API_URL=http://127.0.0.1:5000 npm run build
+cd ../server
+npm ci --ignore-scripts
+COLLEGE_DISPOSABLE_TEST=yes COLLEGE_QA_MONGO="mongodb://127.0.0.1:27029/college_qa_$(openssl rand -hex 8)" node test/browser-fixture.js
+```
+
+Wait for `QA_READY`, then visit http://127.0.0.1:5000 and choose the appropriate role login. The fixture requires a fresh loopback database and seeds only fictional data.
+
+| Role | Login fields | Fixture password |
+| --- | --- | --- |
+| Admin | admin@example.invalid | fictional-qa-pass |
+| Student | Name: Fictional One; Roll number: 101 | fictional-qa-pass |
+
+These deliberately public fixture values must **never** be provisioned on a shared/production database. Hosted demonstration accounts need separately provisioned, private, unique credentials and an isolated synthetic database. No working hosted account is asserted. Stop the fixture after use. See [frontend modernization QA](docs/frontend-modernization-qa.md) and the [actual fixture](server/test/browser-fixture.js).
 
 ```bash
 # frontend
@@ -151,7 +170,7 @@ Contributions are welcome! If you have any suggestions, ideas, or improvements, 
 
 ## 📜 License
 
-A repository-level license file is not present in this candidate. Confirm licensing with the project owner before redistribution.
+A repository-level license file is not present in the reviewed source. Confirm licensing with the project owner before redistribution.
 
 ---
 
@@ -173,16 +192,16 @@ See [Admin destructive-action security, setup and test evidence](docs/admin-secu
 Historical build troubleshooting: [prior CRA remediation](docs/strict-frontend-build.md). Current build: [Vite migration evidence](docs/frontend-modernization-qa.md).
 
 ### Role-boundary candidate and QA
-The pending security candidate requires separate signed student/teacher/admin sessions. Administrators enroll student/teacher accounts from Admin Home; student access is scoped to their own records and class, and teachers mark attendance for their assigned subject and class only. Real online payments are disabled while a reconciled billing flow is unfinished. For exact local setup, verification, known limitations and deployment gates, see [Role-boundary QA](docs/member-role-qa.md). This is not a claim that the production host runs the candidate.
+The merged source requires separate signed student/teacher/admin sessions. Administrators enroll student/teacher accounts from Admin Home; student access is scoped to their own records and class, and teachers mark attendance for their assigned subject and class only. Real online payments are disabled while a reconciled billing flow is unfinished. For exact local setup, verification, known limitations and deployment gates, see [Role-boundary QA](docs/member-role-qa.md). The hosted frontend is deployed; the production backend version has not been independently verified.
 
-### AI study support (candidate)
+### AI study support
 Students can view their own recorded attendance sample and personalized study suggestions from a locally fitted, fictional-example classifier. No paid AI API, student-data training, grade prediction or automated academic decisions. [Model, sample limits, local evaluation and QA](docs/ai-study-support.md).
 
-### Practice fee ledger (candidate)
+### Practice fee ledger
 Signed-in students can record and review a persistent **simulated** fee snapshot for each semester from their current course. The server computes INR values; repeated and concurrent requests return the original unique record. Real payments remain disabled. [API, data model, limitations and QA](docs/demo-fee-ledger-qa.md).
 
 ### API production readiness and security
-The pending release candidate validates startup configuration and database readiness, bounds authenticated profile image uploads, and uses a fixed backend dependency graph. The backend and current Vite frontend dependency audits are clear as of the documented scans; this is not a security certification. The prior CRA graph had 77 known findings. See [production readiness, exact setup, QA and deployment gates](docs/production-readiness-qa.md). This candidate is not yet deployed to production.
+The merged backend source validates startup configuration and database readiness, bounds authenticated profile image uploads, and uses a fixed backend dependency graph. The backend and current Vite frontend dependency audits are clear as of the documented scans; this is not a security certification. The prior CRA graph had 77 known findings. See [production readiness, exact setup, QA and deployment gates](docs/production-readiness-qa.md). Production backend deployment and database recovery remain unverified.
 
 ### Credential safety (beta)
 Sign-in now rejects passwords beyond bcrypt's 72 UTF-8-byte boundary. New student/teacher credentials and administrator-issued student resets require 12 characters minimum, up to 72 bytes. One-hour signed tokens are tied to the current stored credential, so users with a changed password or tokens from before this upgrade need to sign in again. Login limiting is process-local, not a distributed production abuse control. See [credential security QA](docs/credential-security-qa.md) for actual test results, enrollment/API scope and coordinated release requirements.
