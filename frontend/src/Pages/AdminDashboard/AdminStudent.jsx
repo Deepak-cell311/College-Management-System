@@ -16,7 +16,7 @@ const AdminStudent = () => {
   const [, setSubjectTodo] = useState([]);
 
   const location = useLocation();
-  const { showStudentData = {}, courseName, subjectData } = location.state || {};
+  const { showStudentData = {}, courseName } = location.state || {};
 
   const { handleSubmit, register, reset } = useForm();
 
@@ -37,10 +37,10 @@ const AdminStudent = () => {
 
   const totalAttendanceCount = showAttendence();
   const absentStudent = absentStudentCount();
-  const totalSessions = subjectData?.text?.sessions || 0;
+  const totalSessions = totalAttendanceCount + absentStudent;
 
-  const attendancePercentage = totalAttendanceCount > 0 ? ((totalAttendanceCount / totalSessions) * 100).toFixed(2) : '0.00';
-  const absentPercentage = absentStudent > 0 ? ((absentStudent / totalSessions) * 100).toFixed(2) : '0.00';
+  const attendancePercentage = totalSessions > 0 ? ((totalAttendanceCount / totalSessions) * 100).toFixed(2) : '0.00';
+  const absentPercentage = totalSessions > 0 ? ((absentStudent / totalSessions) * 100).toFixed(2) : '0.00';
 
   const attendanceChartOptions = {
     animationEnabled: true,
@@ -195,7 +195,7 @@ const AdminStudent = () => {
           {activeTab === "attendence" && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <StatCard icon={<Calendar className="w-8 h-8 text-blue-400" />} label="Total Sessions" value={totalSessions} color="bg-blue-500/10" />
+                <StatCard icon={<Calendar className="w-8 h-8 text-blue-400" />} label="Recorded Sessions" value={totalSessions} color="bg-blue-500/10" />
                 <StatCard icon={<User className="w-8 h-8 text-green-400" />} label="Present" value={totalAttendanceCount} color="bg-green-500/10" />
                 <StatCard icon={<User className="w-8 h-8 text-red-400" />} label="Absent" value={absentStudent} color="bg-red-500/10" />
               </div>

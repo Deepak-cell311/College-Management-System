@@ -88,7 +88,7 @@ const AdminCourses = () => {
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-gray-100">Courses Management</h1>
           <button
             onClick={() => setIsModalOpen(true)}

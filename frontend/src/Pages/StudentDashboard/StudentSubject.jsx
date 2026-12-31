@@ -1,80 +1,28 @@
-import { studentApi as axios } from "../../memberApi";
-import React, { useEffect, useState } from 'react'
-import { toast } from 'react-toastify';
-
-const StudentSubject = () => {
-  const [subjectTodo, setSubjectTodo] = useState([])
-
-  const fetchSubjectData = async () => {
-    // Retrieve student data from localStorage
-    const studentData = localStorage.getItem("Student");
-    if (!studentData) {
-      toast.error("No student data found. Please log in.");
-      return;
-    }
-
-    const student = JSON.parse(studentData);
-    const sclassName = student.sclassName?._id;
-
-    try {
-      const response = await axios.get(`/Subject/ClassSubjects/${sclassName}`);
-      if (Array.isArray(response.data)) {
-        const formattedSubjects = response.data.map((subject) => ({
-          id: subject._id,
-          text: {
-            subjectName: subject.subName,
-            subjectCode: subject.subCode,
-            subjectSessions: subject.sessions,
-          },
-        }));
-        setSubjectTodo(formattedSubjects);
-      } else {
-        toast.info(response.data.message);
-      }
-    } catch (error) {
-      toast.error("SomeThing Wrong")
-    }
-  };
-
-
-  useEffect(() => {
-    fetchSubjectData()
-  })
-
-
-  return (
-    <>
-      <div className='w-full'>
-        <div className='mx-10'>
-          <h1 className='text-5xl text-center mb-10 mt-10'><u>All Subject</u></h1>
-          <table className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700`}>
-            <thead className='bg-gray-50 dark:bg-gray-700'>
-              <tr>
-                <th scope="col" className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider'>S.No</th>
-                <th scope="col" className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider'>Subject Name</th>
-                <th scope="col" className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider'>Subject Code</th>
-                <th scope="col" className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider'>Session</th>
-              </tr>
-            </thead>
-            <tbody className='bg-white divide-y divide-gray-200 dark:divide-gray-700 dark:bg-gray-800'>
-              {
-                subjectTodo.map((subject, index) => (
-                  <tr className={`hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors`} key={subject.id}>
-                    <th className='px-6 py-4 whitespace-nowrap text-left text-sm text-gray-900 dark:text-gray-200'>{index + 1 }</th>
-                    <th className='px-6 py-4 whitespace-nowrap text-left text-sm text-gray-900 dark:text-gray-200'>{subject.text.subjectName}</th>
-                    <th className='px-6 py-4 whitespace-nowrap text-left text-sm text-gray-900 dark:text-gray-200'>{subject.text.subjectCode}</th>
-                    <th className='px-6 py-4 whitespace-nowrap text-left text-sm text-gray-900 dark:text-gray-200'>{subject.text.subjectSessions}</th>
-                  </tr>
-                ))
-              }
-            </tbody>
-          </table >
-        </div >
-      </div>
-
-
-    </>
-  )
+import { useEffect, useState } from 'react';
+import { BookOpen } from 'lucide-react';
+import { studentApi } from '../../memberApi';
+import {listOrEmpty} from '../../adminDirectory';
+export default function StudentSubject() {
+    const [subjects,setSubjects]=useState(null);
+    const [error,setError]=useState('');
+    useEffect(()=>{
+        let active=true;
+        async function load(){
+            try {
+                const student=JSON.parse(localStorage.getItem('Student')||'null');
+                const classId=student?.sclassName?._id;
+                if(!classId) throw new Error('No assigned class');
+                const {data}=await studentApi.get('/Subject/ClassSubjects/'+classId);
+                const rows=listOrEmpty(data,'No subjects found');
+                if(active)setSubjects(rows);
+            }catch(err){if(active)setError(err.response?.data?.message||'Unable to load your subjects');}
+        }
+        load();
+        return()=>{active=false;};
+    },[]);
+    return <section className="workspace-home">
+        <header className="workspace-welcome"><p className="workspace-eyebrow">Assigned curriculum</p><h1 className="workspace-title">My subjects</h1><p className="workspace-description">Subjects and configured sessions for your current class.</p></header>
+        {error?<p role="alert">{error}</p>:!subjects?<p role="status">Loading subjects…</p>:!subjects.length?<p>No subjects assigned yet.</p>:
+            <div className="workspace-card-grid">{subjects.map(subject=><article className="workspace-card" key={subject._id}><BookOpen size={24}/><h2>{subject.subName}</h2><p>Code: {subject.subCode || 'Not set'}</p><p>Sessions: {subject.sessions ?? 'Not set'}</p></article>)}</div>}
+    </section>;
 }
-
-export default StudentSubject

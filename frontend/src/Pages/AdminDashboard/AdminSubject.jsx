@@ -1,3 +1,4 @@
+import { usePagination, Pagination } from '../../Components/Pagination';
 import React, { useEffect, useState } from 'react';
 import { Trash2, BookOpen, Search, Eye } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -14,10 +15,13 @@ const AdminSubject = () => {
   const fetchSubjectData = async () => {
     setLoading(true);
     try {
-      const response = await axios.get('/Subject/AllSubjects');
+      const [response,courses] = await Promise.all([axios.get('/Subject/AllSubjects'),axios.get('/Sclass/SclassList')]);
+      const courseNames=new Map((Array.isArray(courses.data)?courses.data:[]).map(course=>[course._id,course.sclassName]));
       if (Array.isArray(response.data)) {
         const formattedSubjects = response.data.map((subject) => ({
           id: subject._id,
+          courseId: subject.sclassName?._id||subject.sclassName,
+          courseName: courseNames.get(subject.sclassName?._id||subject.sclassName)||'Assigned course',
           text: {
             subjectName: subject.subName,
             subjectCode: subject.subCode,
@@ -58,6 +62,7 @@ const AdminSubject = () => {
     subject.text.subjectCode.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const pagination = usePagination(filteredSubjects, searchTerm);
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6">
       <div className="max-w-7xl mx-auto">
@@ -73,7 +78,7 @@ const AdminSubject = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
               <input
                 type="text"
-                placeholder="Search subjects..."
+                aria-label="Search subjects" placeholder="Search subjects..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full bg-gray-800 border border-gray-700 text-gray-100 pl-10 pr-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
@@ -82,7 +87,8 @@ const AdminSubject = () => {
           </div>
         </div>
 
-        {/* Content */}
+        {!loading && <Pagination pagination={pagination} total={filteredSubjects.length}/>}
+                {/* Content */}
         {loading ? (
           <div className="flex justify-center items-center h-64">
             <ColorRing visible={true} height="80" width="80" ariaLabel="loading" colors={['#60a5fa', '#34d399', '#f472b6', '#a78bfa', '#fbbf24']} />
@@ -93,8 +99,8 @@ const AdminSubject = () => {
             <p className="text-lg font-medium">No subjects found</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredSubjects.map((subject) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {pagination.visible.map((subject) => (
               <div
                 key={subject.id}
                 className="group bg-gray-800 rounded-xl border border-gray-700 p-6 hover:border-blue-500/50 hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-300"
@@ -105,15 +111,15 @@ const AdminSubject = () => {
                   </div>
                   <div className="flex gap-2">
                     <button
-                      onClick={() => navigate('/admin/subjects/information', { state: { subjectId: subject.id } })}
-                      className="p-2 text-gray-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
+                      onClick={() => navigate('/admin/courses/information/subjectInformation', { state: { courseId:subject.courseId,courseName:subject.courseName,subjectTodo:{_id:subject.id,subName:subject.text.subjectName,subCode:subject.text.subjectCode,sessions:subject.text.subjectSessions} } })}
+                      className="p-3 text-gray-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
                       title="View Details"
                     >
                       <Eye className="w-4 h-4" />
                     </button>
                     <button
                       onClick={(e) => deleteSubjectTodo(subject.id, e)}
-                      className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                      className="p-3 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
                       title="Delete Subject"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -121,7 +127,7 @@ const AdminSubject = () => {
                   </div>
                 </div>
 
-                <h3 className="text-xl font-bold text-gray-100 mb-2">{subject.text.subjectName}</h3>
+                <h3 className="text-lg break-words font-bold text-gray-100 mb-2">{subject.text.subjectName}</h3>
 
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-sm">

@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node index.js",
     "build": "npm ci --omit=dev --ignore-scripts",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "seed:demo": "node scripts/seed-demo.js",
+    "export:demo": "node scripts/export-demo-snapshot.js"
   },
   "author": "",
   "license": "ISC",

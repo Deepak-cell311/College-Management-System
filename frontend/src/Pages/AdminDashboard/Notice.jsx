@@ -77,7 +77,7 @@ const Notice = () => {
     return (
         <div className="min-h-screen bg-gray-900 text-white p-6">
             <div className="max-w-7xl mx-auto">
-                <div className="flex justify-between items-center mb-8">
+                <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
                     <h1 className="text-3xl font-bold text-gray-100">Notice Board</h1>
                     <button
                         onClick={() => setIsFormOpen(true)}
@@ -91,7 +91,7 @@ const Notice = () => {
                 {/* Form Modal */}
                 {isFormOpen && (
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-                        <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg border border-gray-700 p-6 relative animate-in fade-in zoom-in duration-200">
+                        <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-h-[90dvh] overflow-y-auto max-w-lg border border-gray-700 p-6 relative animate-in fade-in zoom-in duration-200">
                             <button
                                 onClick={() => setIsFormOpen(false)}
                                 className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"

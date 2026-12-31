@@ -1,130 +1,31 @@
-import React, { useEffect, useState } from 'react'
-import student from "../../assets/student.png"
-import courses from "../../assets/courses.png"
-import fee from "../../assets/fee.png"
-import { toast } from 'react-toastify'
-import { studentApi as axios } from "../../memberApi";
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { GraduationCap, BookOpen, ClipboardCheck, Sparkles, ReceiptText } from 'lucide-react';
+import { studentApi } from '../../memberApi';
+import {listOrEmpty} from '../../adminDirectory';
+import { Metric, NoticeBoard } from '../../Components/WorkspaceHome';
 
-const StudentHome = () => {
-
-    const [, setShowNoticeTodo] = useState([]);
-    const [studentCount, setStudentCount] = useState(0);
-    const [subjectCount, setSubjectCount] = useState(0);
-    const [, setTeacherCount] = useState(0);
-    const [, setNoticeList] = useState([]);
-
-    // Count number of Subject
-    const fetchSubjectCount = async () => {
-        try {
-            const studentData = localStorage.getItem("Student");
-            if (!studentData) {
-                toast.error("No student data found. Please log in.");
-                return;
-            }
-
-            const student = JSON.parse(studentData);
-            const sclassName = student.sclassName?._id;
-
-            const response = await axios.get(`/Subject/ClassSubjects/${sclassName}`);
-            if (Array.isArray(response.data)) {
-                setSubjectCount(response.data.length);
-            } else {
-                toast.error("Failed to fetch subjects.");
-            }
-        } catch (error) {
-            toast.error(error.response?.data?.message || "An error occurred while fetching subjects.");
-        }
-    };
-
-    // Count number of student
-    const fetchStudentCount = async () => {
-        try {
-            const studentData = localStorage.getItem("Student");
-            if (!studentData) {
-                toast.error("No student data found. Please log in.");
-                return;
-            }
-
-            const student = JSON.parse(studentData);
-            const sclassName = student.sclassName?._id;
-
-            const response = await axios.get(`/Student/ClassCount/${sclassName}`);
-            if (Number.isInteger(response.data?.count)) setStudentCount(response.data.count);
-        } catch (error) {
-            toast.error(error.response?.data?.message || "An error occurred while fetching subjects.");
-        }
-    };
-
-    // Fetch Notice List
-    const fetchNoticeList = async () => {
-        try {
-            const response = await axios.get(`/Notice/NoticeList`)
-            setNoticeList(response.data)
-        } catch (error) {
-            toast.error(error.response?.data?.message || "Unable to load notices");
-        }
-    }
-
+export default function StudentHome() {
+    const [data, setData] = useState(null);
     useEffect(() => {
-        const getNoticeTodoData = localStorage.getItem("noticeTodo")
-        if (getNoticeTodoData) {
-            const parsedData = JSON.parse(getNoticeTodoData)
-            if (Array.isArray(parsedData)) {
-                setShowNoticeTodo(parsedData.map((noticeTodoData) => ({
-                    title: noticeTodoData.text.noticeTitle,
-                    detail: noticeTodoData.text.noticeDetail,
-                    date: noticeTodoData.text.noticeDate
-                })))
-            } else if (parsedData && parsedData.text) {
-                setShowNoticeTodo([{
-                    title: parsedData.text.noticeTitle,
-                    detail: parsedData.text.noticeDetail,
-                    date: parsedData.text.noticeDate
-                }]);
-            }
-        }
-
-        // Fetching teacher count
-        const teachersData = localStorage.getItem("Teacher");
-        if (teachersData) {
-            const parsedTeachers = JSON.parse(teachersData);
-            setTeacherCount(Array.isArray(parsedTeachers) ? parsedTeachers.length : 0);
-        }
-        fetchStudentCount()
-        fetchSubjectCount()
-        fetchNoticeList();
-    }, [])
-
-    return (
-        <>
-            <div className="w-full flex flex-wrap md:flex-nowrap md:flex-col h-auto text-3xl">
-                <div className='flex w-full flex-wrap md:flex-nowrap justify-center'>
-
-                    <div className='box-1 h-64 mx-5 my-2 mt-20 md:h-60 md:w-1/2 md:m-5 flex flex-col items-center border-2 border-gray-600 shadow-lg shadow-black px-10 md:px-0 bg-gray-800 rounded-3xl transition-transform transform hover:scale-105'>
-                        <img className='mx-auto my-4 w-20 h-20' src={student} alt="fee collection" />
-                        <span>Total Students</span>
-                        <span className='text-2xl font-bold text-green-600'>{studentCount}</span>
-                    </div>
-                    <div className='box-1 h-64 mx-5 my-2 mt-20 md:h-60 md:w-1/2 md:m-5 flex flex-col items-center border-2 border-gray-600 shadow-lg shadow-black px-10 md:px-0 bg-gray-800 rounded-3xl transition-transform transform hover:scale-105'>
-                        <img className='mx-auto my-4 w-20 h-20' src={courses} alt="fee collection" />
-                        <span>Total Subject</span>
-                        <span className='text-2xl font-bold text-green-600'>{subjectCount}</span>
-                    </div>
-                    <div className='box-1 h-64 mx-5 my-2 mt-20 md:h-60 md:w-1/2 md:m-5 flex flex-col items-center border-2 border-gray-600 shadow-lg shadow-black px-10 md:px-0 bg-gray-800 rounded-3xl transition-transform transform hover:scale-105'>
-                        <img className='mx-auto my-4 w-20 h-20' src={fee} alt="fee collection" />
-                        <span>Total Fees</span>
-                        <span className='text-2xl font-bold text-green-600'>24, 000</span>
-                    </div>
-                </div>
-                <span className='flex items-center text-blue-400 hover:text-blue-300 mt-10'><u>All Notices </u></span>
-                {/* {noticeList.map((todoData, index) => (<div className='mt-4 px-5 py-5 border-2 border-black-900 shadow-2xl shadow-black-900' key={index}>
-                    <span className=''>Notice: {todoData.title || "N/A"}</span>
-                    <p className=' text-sm italic'>Date: {todoData.date || "N/A"}</p>
-                    <p className=' text-xl mt-5 italic'>{todoData.details || "N/A"}</p>
-                </div>))} */}
-            </div>
-        </>
-    )
+        let active = true;
+        let student;
+        try { student = JSON.parse(localStorage.getItem('Student') || 'null'); } catch { student = null; }
+        const classId=student?.sclassName?._id;
+        const getList=async(path,empty)=>listOrEmpty((await studentApi.get(path)).data,empty);
+        const count=async()=>{if(!classId) throw new Error('Missing class');const response=await studentApi.get('/Student/ClassCount/'+classId);if(!Number.isInteger(response.data?.count)) throw new Error('Invalid count');return response.data.count;};
+        Promise.allSettled([count(), classId ? getList('/Subject/ClassSubjects/'+classId,'No subjects found') : Promise.reject(), getList('/Notice/NoticeList','No notices found')]).then(results=>{if(active)setData(results);});
+        return ()=>{active=false;};
+    }, []);
+    const result=index=>data?.[index]?.status==='fulfilled'?data[index].value:null;
+    return <div className="workspace-home">
+        <section className="workspace-welcome"><p className="workspace-eyebrow">Student learning portal</p><h1 className="workspace-title">Your learning overview</h1><p className="workspace-description">Access your own courses, attendance, study insights and fee schedule.</p><div className="workspace-actions"><Link className="workspace-action" to="/student/attendance"><ClipboardCheck size={18}/>My attendance</Link><Link className="workspace-action" to="/student/study-support"><Sparkles size={18}/>Open study insights</Link></div></section>
+        {data?.some(item=>item.status==='rejected') && <p role="alert" className="text-rose-200 text-sm">Some information is unavailable. Reload to try again.</p>}
+        <section className="workspace-metrics" aria-label="Class metrics">
+            <Metric icon={GraduationCap} label="Total Students" value={result(0)} detail="Students in your assigned class"/>
+            <Metric icon={BookOpen} label="Total Subjects" value={result(1)?.length} detail="Subjects in your class"/>
+            <Link to="/student/fees" className="workspace-metric"><ReceiptText size={22}/><p className="workspace-metric-value">Fees</p><h2 className="workspace-metric-name">Fee schedule</h2><p>See configured semester amounts</p></Link>
+        </section>
+        <NoticeBoard notices={result(2)} loading={!data} failed={data&&!result(2)}/>
+    </div>;
 }
-
-export default StudentHome

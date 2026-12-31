@@ -27,6 +27,7 @@ const StudentAttendence = lazy(() => import("./Pages/AdminDashboard/StudentAtten
 const TaketeacherAttendance = lazy(() => import("./Pages/AdminDashboard/TaketeacherAttendance.jsx"));
 const TeacherAttendanceDetail = lazy(() => import("./Pages/AdminDashboard/teacherAttendanceDetail.jsx"));
 
+const DemoWorkspace = lazy(() => import("./Pages/DemoWorkspace"));
 const Dashboard = lazy(() => import("./Pages/Dashboard"));
 const StudentDashBoard = lazy(() => import("./Pages/StudentDashboard/StudentDashBoard"));
 const StudentHome = lazy(() => import("./Pages/StudentDashboard/StudentHome"));
@@ -73,6 +74,7 @@ const App = () => {
             <Route path="/welcome" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/demo" element={<DemoWorkspace />} />
             <Route path='/adminLogin' element={<AdminForm />} />
             <Route path="/admin/*" element={<AdminRoutes />} />
             <Route path='/student/*' element={<StudentRoutes />} />
