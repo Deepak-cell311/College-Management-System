@@ -178,7 +178,7 @@ A repository-level license file is not present in the reviewed source. Confirm l
 
 Special thanks to all the contributors and open-source projects that helped inspire and support this project.
 
---- 
+---
 
 ### Contact
 
@@ -192,7 +192,7 @@ See [Admin destructive-action security, setup and test evidence](docs/admin-secu
 Historical build troubleshooting: [prior CRA remediation](docs/strict-frontend-build.md). Current build: [Vite migration evidence](docs/frontend-modernization-qa.md).
 
 ### Role-boundary candidate and QA
-The merged source requires separate signed student/teacher/admin sessions. Administrators enroll student/teacher accounts from Admin Home; student access is scoped to their own records and class, and teachers mark attendance for their assigned subject and class only. Real online payments are disabled while a reconciled billing flow is unfinished. For exact local setup, verification, known limitations and deployment gates, see [Role-boundary QA](docs/member-role-qa.md). The hosted frontend is deployed; the production backend version has not been independently verified.
+The merged source requires separate signed student/teacher/admin sessions. Administrators enroll student/teacher accounts from Admin Home; student access is scoped to their own records and class, and teachers mark attendance for their assigned subject and class only. Real online payments are disabled while a reconciled billing flow is unfinished. For exact local setup, verification, known limitations and deployment gates, see [Role-boundary QA](docs/member-role-qa.md). The hosted frontend is deployed; the backend's liveness and MongoDB readiness were independently verified on 1 January 2027. Actual hosted account sign-in remains separate from disposable local workflow verification.
 
 ### AI study support
 Students can view their own recorded attendance sample and personalized study suggestions from a locally fitted, fictional-example classifier. No paid AI API, student-data training, grade prediction or automated academic decisions. [Model, sample limits, local evaluation and QA](docs/ai-study-support.md).
@@ -201,13 +201,16 @@ Students can view their own recorded attendance sample and personalized study su
 Signed-in students can record and review a persistent **simulated** fee snapshot for each semester from their current course. The server computes INR values; repeated and concurrent requests return the original unique record. Real payments remain disabled. [API, data model, limitations and QA](docs/demo-fee-ledger-qa.md).
 
 ### API production readiness and security
-The merged backend source validates startup configuration and database readiness, bounds authenticated profile image uploads, and uses a fixed backend dependency graph. The backend and current Vite frontend dependency audits are clear as of the documented scans; this is not a security certification. The prior CRA graph had 77 known findings. See [production readiness, exact setup, QA and deployment gates](docs/production-readiness-qa.md). Production backend deployment and database recovery remain unverified.
+The merged backend source validates startup configuration and database readiness, bounds authenticated profile image uploads, and uses a fixed backend dependency graph. The backend and current Vite frontend dependency audits are clear as of the documented scans; this is not a security certification. The prior CRA graph had 77 known findings. See [production readiness, exact setup, QA and deployment gates](docs/production-readiness-qa.md). Production liveness and database readiness were verified on 1 January 2027; production backup/restore and actual account sign-in have not been independently verified.
 
 ### Credential safety (beta)
 Sign-in now rejects passwords beyond bcrypt's 72 UTF-8-byte boundary. New student/teacher credentials and administrator-issued student resets require 12 characters minimum, up to 72 bytes. One-hour signed tokens are tied to the current stored credential, so users with a changed password or tokens from before this upgrade need to sign in again. Login limiting is process-local, not a distributed production abuse control. See [credential security QA](docs/credential-security-qa.md) for actual test results, enrollment/API scope and coordinated release requirements.
 
 ### Render startup recovery
-The 1 January hosted startup incident returned the older API after the new process exited before binding a port. See [Render startup recovery QA and configuration checklist](docs/render-startup-recovery-qa.md). The corrective slice adds bounded cold-database connection grace and redacted, actionable startup diagnostics; production deployment still needs verification.
+The 1 January hosted startup incident returned the older API after the new process exited before binding a port. See [Render startup recovery QA and configuration checklist](docs/render-startup-recovery-qa.md). The corrective slice adds bounded cold-database connection grace and redacted, actionable startup diagnostics; The deployed fix exposed the exact JWT_SECRET minimum-length error; the owner corrected the setting privately and both live health endpoints returned HTTP 200 JSON on 1 January.
 
-### Populated fictional demo (local only)
-For a realistic, disposable college database with 100 students, 50 teachers, 50 administrator records (one operator-configured login per role), and linked subjects, grades, attendance, notices, fee schedules and simulated receipts, follow [the safe demo seed guide](docs/fictional-demo-data.md). The seed never writes to the hosted/production database or overwrites existing records.
+### Populated fictional demo (public view and local seed)
+For a realistic, disposable college database with 100 students, 50 teachers, 50 administrator records (one operator-configured login per role), and linked subjects, grades, attendance, notices, fee schedules and simulated receipts, follow [the safe demo seed guide](docs/fictional-demo-data.md). The seed never writes to the hosted/production database or overwrites existing records. Open the [public read-only demo](https://college-management-system-nine.vercel.app/demo) without an account to inspect the same sanitized fictional dataset. See [mobile workspace QA](docs/mobile-workspace-qa.md) for verified diagnostics, screenshots workflow and browser tests.
+
+### Administrator-managed student password recovery
+From Admin → All Students → select the student → Account, verify the student identity, enter and confirm a new password privately, then acknowledge that existing sessions will be invalidated. A failed connection can leave an uncertain outcome; the application does not automatically replay the reset. See [reset workflow and verification](docs/admin-student-reset-qa.md). Never publish passwords or use production records for test fixtures.
