@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { User, Calendar, GraduationCap, Plus, X } from 'lucide-react';
+import { User, Calendar, GraduationCap, Plus, X, KeyRound } from 'lucide-react';
+import StudentCredentialReset from '../../Components/StudentCredentialReset';
 import { useLocation } from 'react-router';
 import { toast } from 'react-toastify';
 import { adminApi as axios } from '../../adminApi';
@@ -160,11 +161,12 @@ const AdminStudent = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex space-x-1 bg-gray-800 p-1 rounded-xl mb-8 w-fit overflow-x-auto">
+        <div className="flex space-x-1 bg-gray-800 p-1 rounded-xl mb-8 max-w-full w-fit overflow-x-auto">
           {[
             { id: 'details', icon: User, label: 'Details' },
             { id: 'attendence', icon: Calendar, label: 'Attendance' },
-            { id: 'marks', icon: GraduationCap, label: 'Marks' }
+            { id: 'marks', icon: GraduationCap, label: 'Marks' },
+            { id: 'account', icon: KeyRound, label: 'Account' }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -181,6 +183,7 @@ const AdminStudent = () => {
         </div>
 
         <div className="space-y-6">
+          <div hidden={activeTab !== "account"}><StudentCredentialReset key={showStudentData._id} student={showStudentData} active={activeTab === "account"} /></div>
           {activeTab === "details" && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-lg">
