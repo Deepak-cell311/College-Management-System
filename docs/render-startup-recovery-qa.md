@@ -10,7 +10,7 @@ Owner-supplied Render application logs show that the old `nodemon index.js` depl
 
 - Configuration failures identify only the rejected setting (PORT, MONGO_URL, JWT_SECRET or FRONTEND_ORIGINS) and its expected format. No environment value, secret, URI, raw driver message or stack trace is logged.
 - Startup separates application initialization, invalid database URI, authentication rejection when surfaced by the driver, and generic database connection failure. A connection failure remains an actionable but not definitive diagnosis.
-- Bounded server selection increases from 5 seconds to 15 seconds, connect timeout from 3 to 10 seconds. The API still does not listen before MongoDB has connected. Database outage/readiness and SIGTERM handling remain unchanged.
+- Startup uses at most three bounded 5-second Mongo discovery attempts (200 ms between attempts), keeping the original runtime selection/connect limits of 5/3 seconds. The API still does not listen before MongoDB has connected. Database outage/readiness and SIGTERM handling remain unchanged.
 - Reproduced a genuine cold-dependency failure on the prior exact source `0d57a2cedbf333e95b981fb806891d2606fc8dee` against a fresh disposable loopback DB: delaying database startup for 7 seconds caused the old API to exit status 1. The corrective test waits without listening and verifies Mongo-backed readiness after the same controlled delay. This does not prove the production failure has the same cause.
 
 ## Render configuration checklist
@@ -24,3 +24,9 @@ No live Render settings, Mongo records or production write were changed in this 
 Node 24/npm 11, official MongoDB 7.0.24 archive SHA-256 checked. 23 backend unit/controller tests, 17 real disposable MongoDB HTTP tests, two production entrypoint integration tests (unreachable DB and invalid configuration fail closed; readiness/outage/recovery/shutdown; cold delayed DB remains unbound then becomes ready) passed; the prior cold test failed as expected. Invalid example origin/URI values were absent from startup logs. Backend npm audit reports zero known findings at scan time. No production endpoint mutation.
 
 Frontend unchanged; 11 Vitest tests, strict ESLint, actual Vite build and full npm audit (zero known findings) passed. Total **53 automated tests** across all four test groups. Vite reports the pre-existing chart chunk size warning; it is not hidden.
+
+### CI follow-up
+
+Draft CI 53036907061 demonstrated that increasing the driver selection timeout globally could cause the existing outage test to time out. The correction limits the extended grace to startup attempts only while restoring the established short runtime selection/connect limits. Actual hosted root cause still awaits configuration/deployment verification.
+
+Local recheck after retry-only correction: 23 unit +17 real Mongo HTTP +2 real startup tests passed; startup tests completed in 36.18 seconds, including 7.996-second cold dependency recovery. Frontend unchanged and earlier same-tree 11 tests/build/lint/audit passed.

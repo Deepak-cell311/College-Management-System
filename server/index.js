@@ -75,15 +75,23 @@ async function start() {
     // A free hosted service and remote database can be cold at the same time.
     // Keep startup bounded, but allow the driver to discover a cold DB; never
     // bind a public port or answer ready before the connection succeeds.
-    console.log("College API starting: waiting for database readiness (up to 15 seconds)");
-    try {
-        await mongoose.connect(config.uri, { serverSelectionTimeoutMS: 15000, connectTimeoutMS: 10000, socketTimeoutMS: 5000, heartbeatFrequencyMS: 2000 });
-    } catch (err) {
-        if (err?.code === 18 || err?.cause?.code === 18)
-            throw new StartupFailure("database authentication rejected; check database user permissions and configured credentials");
-        if (err?.name === "MongoParseError")
-            throw new StartupFailure("database URI was rejected; check MONGO_URL format");
-        throw new StartupFailure("database connection failed; check Atlas network access, cluster availability, credentials and DNS");
+    console.log("College API starting: waiting for database readiness (up to three 5-second attempts)");
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+            // Preserve the short *runtime* server-selection bound: using a long
+            // driver timeout for cold-start grace also lengthens outage responses.
+            await mongoose.connect(config.uri, { serverSelectionTimeoutMS: 5000, connectTimeoutMS: 3000, socketTimeoutMS: 5000, heartbeatFrequencyMS: 2000 });
+            break;
+        } catch (err) {
+            if (err?.code === 18 || err?.cause?.code === 18)
+                throw new StartupFailure("database authentication rejected; check database user permissions and configured credentials");
+            if (err?.name === "MongoParseError")
+                throw new StartupFailure("database URI was rejected; check MONGO_URL format");
+            if (attempt === 3)
+                throw new StartupFailure("database connection failed; check Atlas network access, cluster availability, credentials and DNS");
+            await mongoose.disconnect().catch(() => {});
+            await new Promise(resolve => setTimeout(resolve, 200));
+        }
     }
     const server = app.listen(config.port, config.host, () => console.log("College API ready"));
     server.requestTimeout = 30000;
