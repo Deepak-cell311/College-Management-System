@@ -3,17 +3,22 @@ const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 
+// Only controlled, non-secret labels may be logged at startup. Driver errors,
+// URLs, user/password values and stack traces can contain credentials.
+class StartupFailure extends Error {
+    constructor(message) { super(message); this.name = "StartupFailure"; }
+}
 function configuration(env = process.env) {
     const port = Number(env.PORT || 5000);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
-    if (!env.MONGO_URL || !/^mongodb(?:\+srv)?:\/\//.test(env.MONGO_URL)) throw new Error("MONGO_URL required");
-    if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) throw new Error("JWT_SECRET must be at least 32 characters");
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new StartupFailure("configuration: PORT must be an integer between 1 and 65535");
+    if (!env.MONGO_URL || !/^mongodb(?:\+srv)?:\/\//.test(env.MONGO_URL)) throw new StartupFailure("configuration: MONGO_URL must be a MongoDB connection URI");
+    if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) throw new StartupFailure("configuration: JWT_SECRET must be at least 32 characters");
     const defaults = env.NODE_ENV === "production" ? ["https://college-management-system-nine.vercel.app"] : ["http://localhost:3000", "http://127.0.0.1:3000", "https://college-management-system-nine.vercel.app"];
     const origins = env.FRONTEND_ORIGINS === undefined ? defaults : env.FRONTEND_ORIGINS.split(",").map(s => s.trim());
     for (const origin of origins) {
         let parsed;
-        try { parsed = new URL(origin); } catch { throw new Error("Invalid FRONTEND_ORIGINS"); }
-        if (parsed.origin !== origin || !(parsed.protocol === "https:" || (env.NODE_ENV !== "production" && parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname)))) throw new Error("Invalid FRONTEND_ORIGINS");
+        try { parsed = new URL(origin); } catch { throw new StartupFailure("configuration: FRONTEND_ORIGINS must contain exact allowed origins"); }
+        if (parsed.origin !== origin || !(parsed.protocol === "https:" || (env.NODE_ENV !== "production" && parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname)))) throw new StartupFailure("configuration: FRONTEND_ORIGINS must contain exact allowed origins");
     }
     return { port, origins: new Set(origins), uri: env.MONGO_URL, host: env.HOST || "0.0.0.0" };
 }
@@ -64,8 +69,22 @@ function createApp(config) {
 }
 async function start() {
     const config = configuration();
-    const app = createApp(config);
-    await mongoose.connect(config.uri, { serverSelectionTimeoutMS: 5000, connectTimeoutMS: 3000, socketTimeoutMS: 5000, heartbeatFrequencyMS: 2000 });
+    let app;
+    try { app = createApp(config); }
+    catch { throw new StartupFailure("application initialization failed; verify installed dependencies and route configuration"); }
+    // A free hosted service and remote database can be cold at the same time.
+    // Keep startup bounded, but allow the driver to discover a cold DB; never
+    // bind a public port or answer ready before the connection succeeds.
+    console.log("College API starting: waiting for database readiness (up to 15 seconds)");
+    try {
+        await mongoose.connect(config.uri, { serverSelectionTimeoutMS: 15000, connectTimeoutMS: 10000, socketTimeoutMS: 5000, heartbeatFrequencyMS: 2000 });
+    } catch (err) {
+        if (err?.code === 18 || err?.cause?.code === 18)
+            throw new StartupFailure("database authentication rejected; check database user permissions and configured credentials");
+        if (err?.name === "MongoParseError")
+            throw new StartupFailure("database URI was rejected; check MONGO_URL format");
+        throw new StartupFailure("database connection failed; check Atlas network access, cluster availability, credentials and DNS");
+    }
     const server = app.listen(config.port, config.host, () => console.log("College API ready"));
     server.requestTimeout = 30000;
     server.headersTimeout = 10000;
@@ -85,8 +104,9 @@ async function start() {
     server.on("error", async () => { console.error("College API listen failed"); await mongoose.disconnect().catch(() => {}); process.exit(1); });
 }
 if (require.main === module) {
-    start().catch(async () => {
-        console.error("College API startup failed; check database connection and required configuration");
+    start().catch(async (err) => {
+        const reason = err instanceof StartupFailure ? err.message : "unexpected startup failure; check service configuration";
+        console.error("College API startup failed: " + reason);
         await mongoose.disconnect().catch(() => {});
         process.exit(1);
     });

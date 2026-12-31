@@ -205,3 +205,6 @@ The merged backend source validates startup configuration and database readiness
 
 ### Credential safety (beta)
 Sign-in now rejects passwords beyond bcrypt's 72 UTF-8-byte boundary. New student/teacher credentials and administrator-issued student resets require 12 characters minimum, up to 72 bytes. One-hour signed tokens are tied to the current stored credential, so users with a changed password or tokens from before this upgrade need to sign in again. Login limiting is process-local, not a distributed production abuse control. See [credential security QA](docs/credential-security-qa.md) for actual test results, enrollment/API scope and coordinated release requirements.
+
+### Render startup recovery
+The 1 January hosted startup incident returned the older API after the new process exited before binding a port. See [Render startup recovery QA and configuration checklist](docs/render-startup-recovery-qa.md). The corrective slice adds bounded cold-database connection grace and redacted, actionable startup diagnostics; production deployment still needs verification.
