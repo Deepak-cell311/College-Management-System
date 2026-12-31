@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { studentApi as axios } from "../../memberApi";
 import React, { useEffect, useState } from 'react'
 import { toast } from 'react-toastify';
 
@@ -17,7 +17,7 @@ const StudentSubject = () => {
     const sclassName = student.sclassName?._id;
 
     try {
-      const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Subject/ClassSubjects/${sclassName}`);
+      const response = await axios.get(`/Subject/ClassSubjects/${sclassName}`);
       if (Array.isArray(response.data)) {
         const formattedSubjects = response.data.map((subject) => ({
           id: subject._id,
@@ -33,7 +33,6 @@ const StudentSubject = () => {
       }
     } catch (error) {
       toast.error("SomeThing Wrong")
-      console.error(error.response?.data?.message || "An error occurred while fetching subjects");
     }
   };
 

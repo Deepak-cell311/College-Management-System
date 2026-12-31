@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
-import axios from 'axios'
-import toast from 'react-hot-toast';
+import { studentApi as axios } from "../../memberApi";
+
 
 const StudentProfile = () => {
     const [studentData, setStudentData] = useState({});
@@ -11,12 +11,11 @@ const StudentProfile = () => {
     const [isUploading, setIsUploading] = useState(false)
     const [error, setError] = useState(null)
     const [success, setSuccess] = useState(null)
-    const [currentProfileImage, setCurrentProfileImage] = useState("/placeholder.svg?height=200&width=200")
+    const [, setCurrentProfileImage] = useState("/placeholder.svg?height=200&width=200");
     const fileInputRef = useRef(null)
     const [image, setImage] = useState([])
 
-    console.log("Image: ", image)
-    
+
 
 
     useEffect(() => {
@@ -27,28 +26,18 @@ const StudentProfile = () => {
             setFormData(parsedData);
         }
     }, []);
-    console.log("Studnet id: ", studentData._id)
 
-    const handleEditClick = () => {
-        setIsEditing(true);
-    };
 
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setFormData({ ...formData, [name]: value });
-    };
 
-    const handleSave = () => {
-        localStorage.setItem('Student', JSON.stringify(formData));
-        setStudentData(formData);
-        setIsEditing(false);
-    };
+
+
+
 
     const handleSelectClick = () => {
         fileInputRef.current?.click()
     }
 
-    
+
     const handleImageUpload = async () => {
         if (!selectedFile) {
             setError("Please select an image first")
@@ -61,18 +50,15 @@ const StudentProfile = () => {
             formData.append("image", selectedFile);
             formData.append("studentId", studentData._id);  // Ensure adminId is sent
 
-            const response = await axios.post("https://college-management-system-s6xa.onrender.com/Student/StudentProfile", formData, {
+            const response = await axios.post("/Student/StudentProfile", formData, {
                 headers: { "Content-Type": "multipart/form-data" },
             });
 
 
-            console.log("Upload Response:", response.data);
-            console.log("Types of image: ", typeof response.data.student.images)
 
             if(response.status === 200 && Array.isArray(response.data.student.images)){
                 setImage(response.data.student.images)
             } else {
-                console.error("Invalid response format:", response.data);
             }
 
             // Update current profile image with the preview
@@ -89,7 +75,6 @@ const StudentProfile = () => {
             }
         } catch (error) {
             setError("Failed to upload image. Please try again.")
-            console.error("Error: ", error)
         } finally {
             setIsUploading(false)
         }
@@ -98,28 +83,24 @@ const StudentProfile = () => {
      const getDetails = async () => {
             const storedStudentData = localStorage.getItem('Student');
             if (!storedStudentData) {
-                console.log("No Student is found")
             }
             const parsedStudent = JSON.parse(storedStudentData)
             const id = parsedStudent._id
             try {
-                const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/Student/${id}`)
-                console.log("response of get : ", response.data)
+                const response = await axios.get(`/Student/Student/${id}`)
                 if (response.status === 200) {
                     setImage(response.data.images)
                 }
             } catch (error) {
-                console.log(error)
             }
         }
 
-        console.log("image: ", typeof image)
             useEffect(() => {
                 getDetails()
             }, [])
-        
 
-    
+
+
     const handleCancel = () => {
         setSelectedFile(null)
         setPreview(null)
@@ -162,13 +143,7 @@ const StudentProfile = () => {
       }
 
     // Toggle edit mode
-    const toggleEditMode = () => {
-        setIsEditing(!isEditing)
-        // If canceling edit, reset any unsaved changes
-        if (isEditing) {
-            // Reset to original data (in a real app, you'd fetch from API)
-        }
-    }
+
 
     // Get role badge color
     const getRoleBadgeColor = (role) => {

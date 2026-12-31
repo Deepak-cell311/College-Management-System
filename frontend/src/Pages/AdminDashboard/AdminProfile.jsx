@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { toast } from 'react-toastify';
 import { User, Mail, Shield, Camera, Save, X, Edit2, Upload } from 'lucide-react';
 import { ColorRing } from 'react-loader-spinner';
@@ -27,12 +27,12 @@ const AdminProfile = () => {
         setFormData(parsedAdmin);
 
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Admin/Admin/${parsedAdmin._id}`);
+            const response = await axios.get(`/Admin/Admin/${parsedAdmin._id}`);
             if (response.status === 200) {
                 setImage(response.data.images || []);
             }
         } catch (error) {
-            console.error(error);
+            console.error("Request could not be completed");
         } finally {
             setLoading(false);
         }
@@ -70,7 +70,7 @@ const AdminProfile = () => {
             formData.append("image", selectedFile);
             formData.append("adminId", adminData._id);
 
-            const response = await axios.post("https://college-management-system-s6xa.onrender.com/Admin/Admin/profileImage", formData, {
+            const response = await axios.post("/Admin/Admin/profileImage", formData, {
                 headers: { "Content-Type": "multipart/form-data" },
             });
 
@@ -92,12 +92,17 @@ const AdminProfile = () => {
         if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
-    const handleSaveProfile = () => {
-        // In a real app, you'd send a PUT request here
-        localStorage.setItem('Admin', JSON.stringify({ ...adminData, ...formData }));
-        setAdminData({ ...adminData, ...formData });
-        setIsEditing(false);
-        toast.success("Profile updated successfully");
+    const handleSaveProfile = async () => {
+        try {
+            const response = await axios.put(`/Admin/Admin/${adminData._id}`, { name: formData.name });
+            localStorage.setItem('Admin', JSON.stringify(response.data));
+            setAdminData(response.data);
+            setFormData(response.data);
+            setIsEditing(false);
+            toast.success("Profile updated successfully");
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Could not update profile");
+        }
     };
 
     return (
@@ -192,7 +197,7 @@ const AdminProfile = () => {
                                     <input
                                         type="email"
                                         value={formData.email}
-                                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                        readOnly
                                         className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white outline-none focus:border-blue-500 transition-colors"
                                     />
                                 ) : (

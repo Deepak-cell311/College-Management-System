@@ -1,0 +1,57 @@
+name: Verify college role boundaries
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    container:
+      image: node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Disposable real MongoDB role integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$(mktemp -d)"
+          curl -fsSL https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-7.0.24.tgz -o "$D/mongo.tgz"
+          echo "5ca152e055704619fdc6dc693b003b416570bead3a990df09870e3ce00b3b981  $D/mongo.tgz" | sha256sum -c -
+          tar -xzf "$D/mongo.tgz" -C "$D" --strip-components=1
+          mkdir "$D/db"
+          "$D/bin/mongod" --dbpath "$D/db" --bind_ip 127.0.0.1 --port 27029 --nounixsocket --setParameter diagnosticDataCollectionEnabled=false --logpath "$D/mongo.log" &
+          M=$!
+          trap 'kill "$M" 2>/dev/null || true; wait "$M" 2>/dev/null || true; rm -rf "$D"' EXIT
+          for i in {1..30}; do
+            if node -e 'const s=require("node:net").connect(27029,"127.0.0.1");s.on("connect",()=>{s.destroy();process.exit(0)});s.on("error",()=>process.exit(1))'; then break; fi
+            sleep 1
+          done
+          "$D/bin/mongod" --version
+          COLLEGE_DISPOSABLE_TEST=yes COLLEGE_QA_MONGO="mongodb://127.0.0.1:27029/college_qa_$(openssl rand -hex 8)" node --test test/member-real-mongo.integration.js
+          COLLEGE_DISPOSABLE_TEST=yes COLLEGE_QA_MONGOD="$D/bin/mongod" node --test test/production-startup.integration.js
+      - run: npm audit --omit=dev --audit-level=moderate
+  frontend:
+    runs-on: ubuntu-latest
+    container:
+      image: node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
+      - run: test -s build/index.html

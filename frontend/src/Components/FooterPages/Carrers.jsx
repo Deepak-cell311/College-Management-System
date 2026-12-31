@@ -1,18 +1,7 @@
 import Header from "../Navbar_landing";
 import Footer from "../Footer";
 
-import { 
-  MapPin, 
-  Clock, 
-  Briefcase,
-  Heart,
-  Coffee,
-  Laptop,
-  Plane,
-  GraduationCap,
-  Users,
-  ArrowRight
-} from "lucide-react";
+import { MapPin, Clock, Heart, Coffee, Laptop, Plane, GraduationCap, Users, ArrowRight } from "lucide-react";
 
 const Careers = () => {
   const benefits = [

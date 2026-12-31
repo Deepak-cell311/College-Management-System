@@ -1,6 +1,7 @@
+const { uploadProfile } = require("../../lib/profile-upload");
 const dotenv = require('dotenv');
 dotenv.config();
-const bcrypt = require('bcryptjs');
+const {validLoginPassword,matchesPassword,signIdentity,admitLogin}=require('../../lib/credential-security');
 const Admin = require('../../models/AdminModel/adminSchema.js');
 const Sclass = require('../../models/StudentModel/sclassSchema.js');
 const Student = require('../../models/StudentModel/studentSchema.js');
@@ -9,7 +10,6 @@ const Subject = require('../../models/TeacherModel/subjectSchema.js');
 const Notice = require('../../models/AdminModel/noticeSchema.js');
 const Complain = require('../../models/StudentModel/complainSchema.js');
 const cloudinary = require('cloudinary').v2;
-const jwt = require("jsonwebtoken");
 
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -18,30 +18,23 @@ cloudinary.config({
 });
 
 const adminLogIn = async (req, res) => {
+    const {email,password}=req.body || {};
+    res.set("Cache-Control","no-store");
+    if (typeof email!=="string" || !email.trim() || email.length>254 || !validLoginPassword(password))
+        return res.status(400).json({message:"Invalid credentials"});
+    const secret=process.env.JWT_SECRET;
+    if (!secret || secret.length<32) return res.status(503).json({message:"Authentication unavailable"});
+    const release=admitLogin(res,"admin",[email.trim().toLowerCase()]);
+    if (!release) return;
     try {
-        const { email, password } = req.body;
-        if (!email || !password) {
-            return res.status(400).json({ message: "Email and password are required" });
-        }
-        const admin = await Admin.find({ email });
-        if (!admin) {
-            return res.status(404).json({ message: "Admin not found" });
-        }
-        const isMatch = await bcrypt.compare(password, admin[0].password); // Compare the password with the hashed password
-        if (!isMatch) {
-            return res.status(401).json({ message: "Invalid password" });   // 401 is for unauthorize access
-        }
-        admin[0].password = undefined; // Remove password from the response
-        admin[0].password = undefined; // Remove password from the response
-        const token = jwt.sign(
-            { email: admin[0].email, role: "admin" }, // Payload
-            process.env.JWT_SECRET,
-            { expiresIn: "1h" }
-        )
-        return res.status(200).json({ admin: admin[0], token }); // Send the admin details without the password
-    } catch (error) {
-        return res.status(500).json({ message: "Server error", error: error.message });
-    }
+        const admin=await Admin.findOne({email:email.trim()});
+        if (!await matchesPassword(password,admin)) return res.status(401).json({message:"Invalid credentials"});
+        const token=signIdentity("admin",admin,secret);
+        admin.password=undefined;
+        return res.json({admin,token});
+    } catch {
+        return res.status(503).json({message:"Authentication unavailable"});
+    } finally { release(); }
 }
 const getAdminDetail = async (req, res) => {
     try {
@@ -70,6 +63,7 @@ const deleteAdmin = async (req, res) => {
             Notice.deleteMany({ college: adminId }),
             Complain.deleteMany({ college: adminId }),
         ])
+        if (admin) admin.password = undefined;
         return res.send(admin)
     } catch (err) {
         return res.status(500).json(err);
@@ -78,9 +72,15 @@ const deleteAdmin = async (req, res) => {
 
 const updateAdmin = async (req, res) => {
     try {
+        const { name } = req.body;
+        if (typeof name !== "string" || !name.trim() || name.trim().length > 100 ||
+            Object.keys(req.body).some(key => key !== "name")) {
+            return res.status(400).json({ message: "Only a valid profile name may be changed" });
+        }
         let result = await Admin.findByIdAndUpdate(req.params.id,
-            { $set: req.body },
-            { new: true })
+            { $set: { name: name.trim() } },
+            { returnDocument: 'after', runValidators: true })
+        if (!result) return res.status(404).json({ message: "Admin not found" });
         result.password = undefined;
         return res.send(result)
     } catch (err) {
@@ -102,11 +102,13 @@ const uploadProfileImage = async (req, res) => {
         }
 
         const file = req.files.image;
+        if (Array.isArray(file) || file.size > 5 * 1024 * 1024 ||
+            !["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) {
+            return res.status(400).json({ message: "Only JPEG, PNG or WebP up to 5 MB permitted" });
+        }
 
         // Upload file to Cloudinary
-        const result = await cloudinary.uploader.upload(file.tempFilePath, {
-            folder: "profileImages"
-        });
+        const result = await uploadProfile(file, "profileImages");
 
         // Save image details to MongoDB
         const updatedAdmin = await Admin.findByIdAndUpdate(
@@ -114,13 +116,14 @@ const uploadProfileImage = async (req, res) => {
             {
                 $push: { images: { public_id: result.public_id, url: result.secure_url } }
             },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!updatedAdmin) {
             return res.status(404).json({ message: "Admin not found" });
         }
 
+        updatedAdmin.password = undefined;
         return res.status(200).json({
             message: "Image uploaded successfully",
             imageUrl: result.secure_url,
@@ -128,8 +131,7 @@ const uploadProfileImage = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Image Upload Error:", error);
-        return res.status(500).json({ message: "Image upload failed", error: error.message });
+        return res.status(500).json({ message: "Image upload failed" });
     }
 };
 

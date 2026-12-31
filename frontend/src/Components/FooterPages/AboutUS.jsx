@@ -1,15 +1,6 @@
 import Header from "../Navbar_landing";
 import Footer from "../Footer";
-import { 
-  Target, 
-  Eye, 
-  Heart, 
-  Users, 
-  Award, 
-  Globe,
-  Lightbulb,
-  Shield
-} from "lucide-react";
+import { Target, Eye, Heart, Users, Award, Lightbulb, Shield } from "lucide-react";
 
 const AboutUs = () => {
   const stats = [

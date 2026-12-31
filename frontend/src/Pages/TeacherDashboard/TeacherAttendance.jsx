@@ -1,24 +1,22 @@
-import axios from 'axios';
-import React, { useEffect, useState } from 'react';
+import { teacherApi as axios } from "../../memberApi";
+import React, { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 
 const TeacherAttendance = () => {
     const [studentData, setStudentData] = useState([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [subjectId, setSubjectId] = useState([]);
-    const [classId, setClassId] = useState([]);
+    const [subjectId, setSubjectId] = useState(null);
+    const [classId, setClassId] = useState(null);
 
-    console.log("Subject id: ", subjectId)
 
     const teacherId = JSON.parse(localStorage.getItem('Teacher'))?._id;
 
-    const getTeacherDetail = async () => {
+    const getTeacherDetail = useCallback(async () => {
         try {
-            const response = await axios.get(`http://192.168.149.125:5000/Teacher/Teacher/${teacherId}`)
-            console.log("fetch teacher data: ",response.data)
+            const response = await axios.get(`/Teacher/Teacher/${teacherId}`)
             if (response.data) {
-                const teacherSubject = response.data.teachSubject._id;
-                const teacherClassId = response.data.teachSclass._id;
+                const teacherSubject = response.data.teachSubject?._id;
+                const teacherClassId = response.data.teachSclass?._id;
 
                 setSubjectId(teacherSubject)
                 setClassId(teacherClassId);
@@ -26,17 +24,15 @@ const TeacherAttendance = () => {
                 toast.warning("Something went wrong")
             }
         } catch (error) {
-            console.log(error)
+            toast.error(error.response?.data?.message || "Unable to load assigned class");
         }
-    }
+    }, [teacherId]);
 
-    console.log("subjectId: ", subjectId)
-    console.log("classId: ", classId)
 
-    const fetchStudentData = async () => {
+    const fetchStudentData = useCallback(async () => {
         if (!classId) return; // Only proceed if classId is set
         try {
-            const response = await axios.get(`http://192.168.149.125:5000/Student/ClassStudents/${classId}`);
+            const response = await axios.get(`/Student/ClassStudents/${classId}`);
             if (Array.isArray(response.data)) {
                 const formattedStudents = response.data.map((student) => ({
                     _id: student._id,
@@ -50,20 +46,20 @@ const TeacherAttendance = () => {
                 toast.info(response.data.message);
             }
         } catch (error) {
-            console.error(error)
+            toast.error(error.response?.data?.message || "Unable to load assigned class");
         }
-    };
+    }, [classId]);
 
     useEffect(() => {
         getTeacherDetail()
         // fetchStudentData();
-    }, []);
+    }, [getTeacherDetail]);
 
     useEffect(() => {
         if (classId) {
             fetchStudentData();
         }
-    }, [classId]);
+    }, [classId, fetchStudentData]);
 
     const handleAttendanceChange = (id) => {
         setStudentData((prevData) =>
@@ -76,11 +72,11 @@ const TeacherAttendance = () => {
     };
 
     const handleSubmit = async () => {
-        if (!studentData.some(student => student.present)) {
-            toast.warning("Please select at least one student to submit attendance.");
+        if (!studentData.length || !subjectId) {
+            toast.warning("An assigned subject and students are required.");
             return;
         }
-    
+
         try {
             setIsSubmitting(true);
             const attendanceData = studentData.map(student => ({
@@ -90,32 +86,22 @@ const TeacherAttendance = () => {
                 date: new Date().toISOString(),
                 subjectId: subjectId,
             }));
-    
-            const response = await axios.put(`http://192.168.149.125:5000/Student/StudentAttendances`, {
+
+            const response = await axios.put(`/Student/StudentAttendances`, {
                 attendanceData,
                 subjectId: subjectId,
             });
-            console.log("Response from submission:", response.data);
-    
-            if (response.data.success) {
-                toast.success("Attendance submitted successfully!");
-    
-                // Reset present status for students and then fetch updated data
-                setStudentData(prevData => prevData.map(student => ({ ...student, present: false })))
-                    .then(() => {
-                        fetchStudentData(); // This will now run after the state has updated
-                        console.log("Updated student data after submission:", studentData);
-                    });
-            } else {
-                toast.success("Attendance submitted successfully!");
-            }
+
+            if (!response.data.success) throw new Error("Attendance was not confirmed");
+            toast.success("Attendance submitted successfully!");
+            await fetchStudentData();
         } catch (error) {
             toast.error(error.response?.data?.message || "Failed to submit attendance");
         } finally {
             setIsSubmitting(false);
         }
     };
-    
+
 
 
 

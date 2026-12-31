@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import CanvasJSReact from '@canvasjs/react-charts';
 import { format } from 'date-fns';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { ArrowLeft, Calendar, PieChart, CheckCircle, XCircle, User } from 'lucide-react';
 
 const TeacherAttendanceDetail = () => {
@@ -49,10 +49,10 @@ const TeacherAttendanceDetail = () => {
         }]
     };
 
-    const fetchTeacherData = async () => {
+    const fetchTeacherData = useCallback(async () => {
         setLoading(true);
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Teacher/Teacher/${teacherId}`);
+            const response = await axios.get(`/Teacher/Teacher/${teacherId}`);
             if (response.data) {
                 setTeacherData([{
                     ...response.data,
@@ -67,11 +67,11 @@ const TeacherAttendanceDetail = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [teacherId]);
 
     useEffect(() => {
         if (teacherId) fetchTeacherData();
-    }, [teacherId]);
+    }, [teacherId, fetchTeacherData]);
 
     if (!teacherId) return <div className="min-h-screen bg-gray-900 text-white flex justify-center items-center">No teacher selected</div>;
 

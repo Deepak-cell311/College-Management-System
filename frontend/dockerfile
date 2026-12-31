@@ -1,13 +1,9 @@
-FROM node:24.15.0-alpine
-
+FROM node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
 WORKDIR /app
-
-COPY package*.json ./
-
-Run npm install
-
-COPY . .
-
+RUN chown node:node /app
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY --chown=node:node . .
+USER node
 EXPOSE 3000
-
-CMD ["npm", "run", "start"]
+CMD ["./node_modules/.bin/vite", "--host", "0.0.0.0", "--port", "3000", "--strictPort"]

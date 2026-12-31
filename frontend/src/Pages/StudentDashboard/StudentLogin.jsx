@@ -1,35 +1,31 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import logo from "../../assets/logo.jpg";
 import dams from "../../assets/dams.jpg";
 import { useForm } from 'react-hook-form';
-import axios from 'axios';
+import { MEMBER_KEYS, studentApi as axios } from "../../memberApi";
 import { toast } from 'react-toastify';
 import { Asterisk } from 'lucide-react';
 
 const StudentLogin = () => {
   const navigate = useNavigate();
-  const { register, handleSubmit, formState: { errors } } = useForm();
-  const [showPassword, setShowPassword] = useState(false);
+  const {
+  register,
+  handleSubmit
+} = useForm();
   const [loading, setLoading] = useState(false);
 
   const handleOnSubmit = async (data) => {
     try {
       setLoading(true);
-      const response = await axios.post("https://college-management-system-s6xa.onrender.com/Student/StudentLogin", {
+      const response = await axios.post("/Student/StudentLogin", {
         name: data.name,
         rollNum: data.rollNum,
         password: data.password,
       });
-      console.log("Login data: ", response.data)
-      if (response.data && response.data._id) {
-        const user = {
-          name: response.data.name,
-          rollNum: response.data.rollNum,
-          sclassName: response.data.sclassName,
-          role: response.data.role,
-          _id: response.data._id,
-        };
+      const user = response.data?.student;
+      if (user?._id && response.data.token) {
+        sessionStorage.setItem(MEMBER_KEYS.Student, response.data.token);
         localStorage.setItem("Student", JSON.stringify(user));
         toast.success(`Login successful.`);
         navigate("/student");
@@ -46,9 +42,7 @@ const StudentLogin = () => {
       setLoading(false);
     }
   };
-  const handlePassword = () => {
-    setShowPassword(!showPassword);
-  };
+
   const onError = (errors) => {
     Object.values(errors).forEach(error => toast.error(error.message));
   };
@@ -99,7 +93,7 @@ const StudentLogin = () => {
               <input
                 {...register('password', {
                   required: "Password is required",
-                  pattern: { value: 8, message: "Invalid Password" }
+                  minLength: { value: 1, message: "Password is required" }
                 })}
                 type="text"
                 name='password'
@@ -109,9 +103,7 @@ const StudentLogin = () => {
               />
             </div>
             <button className='bg-cyan-500 hover:bg-cyan-700 text-white mt-5 py-4 font-bold w-full mb-1'>{loading ? "Logging In..." : "Login"}</button>
-            <Link to="/StudentRegistration" className='text-xl italic font-light'>
-              Don't have an account? <u className='font-sans'>Register yourself</u>
-            </Link>
+            <Link to="/adminLogin">Accounts are created by the college administrator.</Link>
           </form>
         </div>
       </div>

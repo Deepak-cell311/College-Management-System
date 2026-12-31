@@ -1,20 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Link as Notice } from 'lucide-react';
+import { Link } from 'react-router';
+
 import student from "../../assets/student.png"
 import courses from "../../assets/courses.png"
 import teacher from "../../assets/teachers.png"
 import fee from "../../assets/fee.png"
-import {
-    Bell,
-    BookOpen,
-    DollarSign,
-    GraduationCap,
-    Plus,
-    Users
-} from 'lucide-react';
+import { Bell, Plus } from 'lucide-react';
 
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
 
 const AdminHome = () => {
@@ -28,20 +21,20 @@ const AdminHome = () => {
     // Count the total number of students
     const tStudentCount = async () => {
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/Students`)
+            const response = await axios.get(`/Student/Students`)
             setStudentCount(response.data.length)
         } catch (error) {
-            console.log(error)
+            console.error("Request could not be completed")
         }
     }
 
     // count the total number of teachers
     const tTeacherCount = async () => {
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Teacher/Teachers`)
+            const response = await axios.get(`/Teacher/Teachers`)
             setTeacherCount(response.data.length)
         } catch (error) {
-            console.log(error)
+            console.error("Request could not be completed")
         }
     }
 
@@ -49,10 +42,10 @@ const AdminHome = () => {
     const fetchNoticeList = async () => {
         setLoading(true)
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Notice/NoticeList`)
+            const response = await axios.get(`/Notice/NoticeList`)
             setNoticeList(Array.isArray(response.data) ? response.data : []);
         } catch (error) {
-            console.log("error: ", error)
+            console.error("Could not fetch notices")
             setError("Failed to fetch notices");
         } finally {
             setLoading(false)
@@ -79,6 +72,7 @@ const AdminHome = () => {
                     <h1 className="text-3xl font-bold text-gray-100">Dashboard Overview</h1>
                 </div>
 
+                <div className="flex flex-wrap gap-4"><Link className="bg-blue-700 px-4 py-2 rounded" to="/StudentRegistration">Enroll student</Link><Link className="bg-blue-700 px-4 py-2 rounded" to="/teacherRegister">Enroll teacher</Link></div>
                 {/* Stats Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <StatCard

@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Users, BookOpen, Calendar, CheckCircle, ArrowLeft } from 'lucide-react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { Users, BookOpen, CheckCircle, ArrowLeft } from 'lucide-react';
 import { toast } from 'react-toastify';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
 
 const SubjectInformation = () => {
@@ -38,12 +38,12 @@ const SubjectInformation = () => {
     });
   };
 
-  const fetchAllStudent = async () => {
+  const fetchAllStudent = useCallback(async () => {
     setLoading(true);
     try {
       // Fetch the student detail using the API call
       // Note: Using courseId to fetch students assuming all students in course take the subject
-      const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/ClassStudents/${courseId}`);
+      const response = await axios.get(`/Student/ClassStudents/${courseId}`);
 
       if (Array.isArray(response.data)) {
         const formattedData = response.data.map((student) => ({
@@ -57,16 +57,16 @@ const SubjectInformation = () => {
         toast.error("Failed to fetch students.");
       }
     } catch (error) {
-      console.error(error);
+      console.error("Request could not be completed");
       toast.error(error.response?.data?.message || "An error occurred while fetching students.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [courseId]);
 
   useEffect(() => {
     if (courseId) fetchAllStudent();
-  }, [courseId]);
+  }, [courseId, fetchAllStudent]);
 
   if (!subjectTodo) return <div className="min-h-screen bg-gray-900 text-white flex justify-center items-center">No subject selected</div>;
 

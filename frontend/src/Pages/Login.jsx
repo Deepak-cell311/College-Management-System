@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import logo from "../assets/logo.jpg";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import Matter from 'matter-js';
 
 
@@ -8,9 +8,15 @@ const Welcome = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const { 
-      Engine, 
-      Render, Runner, Bodies, Composite, Mouse, MouseConstraint, Events } = window.Matter;
+    const {
+  Engine,
+  Runner,
+  Render,
+  Bodies,
+  Composite,
+  Mouse,
+  MouseConstraint
+} = Matter;
 
     const engine = Engine.create();
     const render = Render.create({
@@ -25,6 +31,7 @@ const Welcome = () => {
     });
 
     // Create dynamic shapes with a high restitution (bounciness) and low air friction
+    // The bundled Matter engine is used instead of a third-party CDN script.
     const shapes = [
       Bodies.rectangle(200, 200, 60, 60, { restitution: 0.9, frictionAir: 0.02, render: { fillStyle: '#0dcaf0' } }),
       Bodies.circle(400, 100, 40, { restitution: 0.9, frictionAir: 0.02, render: { fillStyle: '#6610f2' } }),
@@ -60,13 +67,13 @@ const Welcome = () => {
 
     const forceInterval = setInterval(applyRandomForce, 1500);
 
-    Engine.run(engine);
+    const runner = Runner.create();
+    Runner.run(runner, engine);
     Render.run(render);
 
     // Resize listener to adjust animation canvas on window resize
     const handleResize = () => {
-      render.canvas.width = window.innerWidth;
-      render.canvas.height = window.innerHeight;
+      Render.setSize(render, window.innerWidth, window.innerHeight);
       Composite.remove(engine.world, ground);
       const updatedGround = Bodies.rectangle(window.innerWidth / 2, window.innerHeight + 30, window.innerWidth, 60, {
         isStatic: true,
@@ -77,8 +84,11 @@ const Welcome = () => {
     window.addEventListener('resize', handleResize);
 
     return () => {
+      Runner.stop(runner);
       Render.stop(render);
-      // Engine.clear(engine);
+      Mouse.clearSourceEvents(mouse);
+      Composite.clear(engine.world, false);
+      Engine.clear(engine);
       render.canvas.remove();
       render.textures = {};
       clearInterval(forceInterval);

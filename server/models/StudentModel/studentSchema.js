@@ -55,4 +55,6 @@ const studentSchema = new mongoose.Schema({
     }]
 });
 
+studentSchema.set("toJSON", {transform: (_doc,ret) => {delete ret.password; return ret;}});
+
 module.exports = mongoose.model("student", studentSchema);

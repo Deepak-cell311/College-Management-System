@@ -1,3 +1,6 @@
-.env
 node_modules
+build
+.env
+.env.*
 .git
+npm-debug.log*

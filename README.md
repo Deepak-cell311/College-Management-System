@@ -34,7 +34,7 @@ This College Management System is developed to assist college administrators in 
 
 ## 💻 Tech Stack
 
-- **Frontend**: React.js (including Context API for state management, hooks, and custom components)
+- **Frontend**: React 18, Vite 8, React Router 7, Redux/Context, Tailwind CSS; Vitest + ESLint
 - **Backend**: Node.js and Express.js (REST API architecture)
 - **Database**: MongoDB (with Mongoose ORM for schema management)
 - **Additional Libraries**:
@@ -45,114 +45,89 @@ This College Management System is developed to assist college administrators in 
 
 ## 🚀 Getting Started
 
-### Prerequisites
+**Source:** this README describes the pending security/reliability candidate, not proof of production deployment. The public main branch may be older. Review [current pull request #2](https://github.com/Deepak-cell311/College-Management-System/pull/2).
 
-Ensure you have the following installed on your local development machine:
-- **Node.js**: version 14 or above
-- **MongoDB**: (either MongoDB Atlas or a local MongoDB server)
-- **Redis**: For session management (optional but recommended)
+Prerequisites: Git, Node.js 24.24.0/npm 11, and an isolated local MongoDB 7 (7.0.24 used in QA). No Redis dependency or payment keys are needed.
 
-### Installation
+```bash
+git clone https://github.com/Deepak-cell311/College-Management-System.git
+cd College-Management-System
+git switch fix/admin-destructive-route-auth
+cd server
+npm ci --ignore-scripts
+npm test
+export MONGO_URL='mongodb://127.0.0.1:27029/college_local'
+export JWT_SECRET="$(openssl rand -hex 40)"
+export NODE_ENV=development HOST=127.0.0.1 PORT=5000
+export FRONTEND_ORIGINS='http://localhost:3000,http://127.0.0.1:3000'
+npm start
+```
 
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/Deepak-cell311/college-management-system.git
-   cd college-management-system
-   ```
+Use an already running isolated MongoDB on the example port. Never reuse a production database or share a signing secret. The API should return HTTP 200 from /healthz when the database is ready.
 
-2. **Install Dependencies**
-   ```bash
-   # For the backend
-   cd backend
-   npm install
+In a second terminal, from the repository root:
 
-   # For the frontend
-   cd ../frontend
-   npm install
-   ```
+```bash
+cd frontend
+npm ci --ignore-scripts
+VITE_API_URL=http://127.0.0.1:5000 npm start
+# Visit http://127.0.0.1:3000
+```
 
-3. **Environment Variables**
+For PowerShell, set the same environment variables using $env:NAME="value"; generate a private JWT secret with Node's crypto.randomBytes. Do not paste the generated value in chat or a public file. Windows and Docker execution are not verified in this slice.
 
-   Create a `.env` file in the root of the backend directory with the following keys:
-   ```env
-   MONGO_URI=your_mongo_db_connection_string
-   JWT_SECRET=your_jwt_secret
-   REDIS_URL=your_redis_url  # Optional if using Redis
-   ```
+The browser's only configured public API value is VITE_API_URL (legacy REACT_APP_API_URL is accepted for compatibility). Real hosted use must specify the intended HTTPS origin; HTTP is allowed only on loopback. An empty database does not have any login accounts. The public registration page explains administrator-managed enrollment and does not collect credentials.
 
-4. **Run the Application**
+To demonstrate with fictional accounts without creating actual college records, use the exact disposable browser fixture in [frontend migration QA](docs/frontend-modernization-qa.md). It serves the compiled UI and real API together on port 5000 and seeds a new loopback database. It must never be pointed at an existing college DB.
 
-   Start both backend and frontend servers:
+```bash
+# frontend
+npm test
+VITE_API_URL=http://127.0.0.1:5000 npm run build
+npm audit --audit-level=moderate
+```
 
-   ```bash
-   # For the backend
-   cd backend
-   npm start
-
-   # For the frontend
-   cd ../frontend
-   npm start
-   ```
-
-   The frontend should be running on `http://localhost:3000` and the backend on `http://localhost:5000`.
-
----
+The production-style static Vite build is in frontend/build; npm run build enforces zero ESLint warnings. npm run preview serves it locally. The repository supplies a local-only Compose configuration; the frontend and backend port mappings bind loopback. Actual candidate Docker execution remains pending.
 
 ## 📁 Project Structure
 
+```text
+server/
+  index.js                 Express startup, API routes, health and shutdown
+  controllers/             Role-scoped application behavior
+  models/                  MongoDB schemas
+  routes/                  Role-specific HTTP endpoints
+  lib/                     Authorization, bounded uploads etc.
+  ml/                      Original fictional-data study support model
+  test/                    Unit and disposable Mongo/HTTP tests
+frontend/
+  index.html               Vite web entry
+  src/App.jsx              Router + role gates
+  src/Pages/               Admin, Teacher, Student workspaces
+  src/adminApi.js          Origin-bound administrator API client
+  src/memberApi.js         Origin-bound student/teacher API clients
+  vite.config.mjs          Build, test and public API origin configuration
+  vercel.json              Preview/production SPA build and route settings
+docs/                      Dated QA evidence and release gates
+scripts/                   Disposable browser regression
 ```
-college-management-system/
-├── backend/
-│   ├── controllers/      # Request handling logic for different routes
-│   ├── models/           # Mongoose models for MongoDB collections
-│   ├── routes/           # API routes for Admin, Teacher, and Student
-│   ├── utils/            # Helper functions (authentication, JWT, etc.)
-│   └── server.js         # Main server file
-|
-└── frontend/
-    ├── src/
-    │   ├── components/   # Reusable UI components
-    │   ├── pages/        # Pages for each dashboard (Admin, Teacher, Student)
-    │   ├── context/      # Global context for state management
-    │   └── App.js        # Main React application
-    └── public/
-        └── index.html
-```
 
----
+## ⚙️ Representative API endpoints
 
-## ⚙️ API Endpoints
+| Method and path | Boundary |
+| --- | --- |
+| GET /livez, GET /healthz | Process and database readiness |
+| POST /Admin/AdminLogin, /Teacher/TeacherLogin, /Student/StudentLogin | Role-specific login |
+| POST /Student/StudentReg, /Teacher/TeacherReg | Administrator-only enrollment |
+| GET /Student/Students, GET /Teacher/Teachers | Administrator only |
+| GET /Student/ClassStudents/:id | Teacher assigned class or administrator |
+| PUT /Student/StudentAttendances | Assigned teacher/subject or administrator |
+| GET /Student/Student/:id | Own student or administrator |
+| GET /Student/StudySupport | Current student's scoped advisory model |
+| GET and POST /Fees/demo | Current student's simulated fee snapshot only |
+| POST /Admin/Admin/profileImage, /Teacher/TeacherProfile, /Student/StudentProfile | Authenticated own profile image, bounded uploads |
 
-### Authentication
-- **POST /api/auth/login** - Login for users (Admin, Teacher, Student)
-- **POST /api/auth/register** - Register new user accounts (admin use only)
-
-### Admin
-- **GET /api/admin/subjects** - Retrieve all subjects
-- **POST /api/admin/subject** - Add a new subject
-- **GET /api/admin/users** - View all users
-
-### Teacher
-- **GET /api/teacher/students** - Get student list for assigned classes
-- **POST /api/teacher/attendance** - Record attendance for students
-
-### Student
-- **GET /api/student/attendance** - View attendance records
-- **GET /api/student/fees** - Check fee status
-
-(Include additional endpoints as per your project needs)
-
----
-
-## 📸 Screenshots
-
-![Admin Dashboard](screenshots/admin_dashboard.png)
-![Teacher Dashboard](screenshots/teacher_dashboard.png)
-![Student Dashboard](screenshots/student_dashboard.png)
-
-Add screenshots of the main dashboard, navigation, and key features to provide users a quick overview.
-
----
+For exact scope see the route implementations and [role-boundary QA](docs/member-role-qa.md). Real online payments are disabled.
 
 ## 🔒 Authentication and Security
 
@@ -176,7 +151,7 @@ Contributions are welcome! If you have any suggestions, ideas, or improvements, 
 
 ## 📜 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+A repository-level license file is not present in this candidate. Confirm licensing with the project owner before redistribution.
 
 ---
 
@@ -188,6 +163,26 @@ Special thanks to all the contributors and open-source projects that helped insp
 
 ### Contact
 
-For any inquiries, you can reach me at [deshdeepakbajpai8@gmail.com](mailto:deshdeepakbajpai8@gmail.com).
+Use the GitHub repository issue tracker for project questions.
 
 ---
+
+## Admin security update
+See [Admin destructive-action security, setup and test evidence](docs/admin-security-review.md).
+
+Historical build troubleshooting: [prior CRA remediation](docs/strict-frontend-build.md). Current build: [Vite migration evidence](docs/frontend-modernization-qa.md).
+
+### Role-boundary candidate and QA
+The pending security candidate requires separate signed student/teacher/admin sessions. Administrators enroll student/teacher accounts from Admin Home; student access is scoped to their own records and class, and teachers mark attendance for their assigned subject and class only. Real online payments are disabled while a reconciled billing flow is unfinished. For exact local setup, verification, known limitations and deployment gates, see [Role-boundary QA](docs/member-role-qa.md). This is not a claim that the production host runs the candidate.
+
+### AI study support (candidate)
+Students can view their own recorded attendance sample and personalized study suggestions from a locally fitted, fictional-example classifier. No paid AI API, student-data training, grade prediction or automated academic decisions. [Model, sample limits, local evaluation and QA](docs/ai-study-support.md).
+
+### Practice fee ledger (candidate)
+Signed-in students can record and review a persistent **simulated** fee snapshot for each semester from their current course. The server computes INR values; repeated and concurrent requests return the original unique record. Real payments remain disabled. [API, data model, limitations and QA](docs/demo-fee-ledger-qa.md).
+
+### API production readiness and security
+The pending release candidate validates startup configuration and database readiness, bounds authenticated profile image uploads, and uses a fixed backend dependency graph. The backend and current Vite frontend dependency audits are clear as of the documented scans; this is not a security certification. The prior CRA graph had 77 known findings. See [production readiness, exact setup, QA and deployment gates](docs/production-readiness-qa.md). This candidate is not yet deployed to production.
+
+### Credential safety (beta)
+Sign-in now rejects passwords beyond bcrypt's 72 UTF-8-byte boundary. New student/teacher credentials and administrator-issued student resets require 12 characters minimum, up to 72 bytes. One-hour signed tokens are tied to the current stored credential, so users with a changed password or tokens from before this upgrade need to sign in again. Login limiting is process-local, not a distributed production abuse control. See [credential security QA](docs/credential-security-qa.md) for actual test results, enrollment/API scope and coordinated release requirements.

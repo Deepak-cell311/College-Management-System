@@ -43,4 +43,6 @@ const teacherSchema = new mongoose.Schema({
     }]
 }, { timestamps: true });
 
+teacherSchema.set("toJSON", {transform: (_doc,ret) => {delete ret.password; return ret;}});
+
 module.exports = mongoose.model("teacher", teacherSchema)

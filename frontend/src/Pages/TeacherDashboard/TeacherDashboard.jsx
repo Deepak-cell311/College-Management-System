@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../Context/authProvider'
 
 const TeacherDashboard = () => {
     const [menu, setMenu] = useState(true);
     const navigate = useNavigate()
-    const { authTeacher, setAuthTeacher, logOutTeacher } = useAuth();
+    const {
+  logOutTeacher
+} = useAuth();
     const location = useLocation()
 
 
@@ -18,7 +20,7 @@ const TeacherDashboard = () => {
             await logOutTeacher();
             navigate('/dashboard');
         } catch (error) {
-            console.error("Logout failed: ", error);
+            console.error("Logout failed");
         }
     };
 

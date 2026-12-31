@@ -1,66 +1,94 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const mongoose = require("mongoose")
-const dotenv = require("dotenv")
-const bodyParser = require("body-parser");
-const app = express()
-const adminRoute = require("./routes/AdminRoute/adminRoute.js")
-const complainRoute = require("./routes/StudentRoute/complainRoute.js")
-const noticeRoute = require("./routes/AdminRoute/noticeRoute.js")
-const sclassRoute = require("./routes/StudentRoute/sclassRoute.js")
-const studentRoute = require("./routes/StudentRoute/studentRoute.js")
-const subjectRoute = require("./routes/TeacherRoute/subjectRoute.js")
-const teacherRoute = require("./routes/TeacherRoute/teacherRoute.js")
-const feesRoute = require("./routes/StudentRoute/feesRoute.js")
-const paymentRoute = require("./routes/AdminRoute/paymentRoute.js")
-const fileUpload = require("express-fileupload")
-const cloudinary = require('cloudinary');
-const PORT = process.env.PORT || 5000
-const job = require("./lib/cron.js");
-const checkRole = require("./lib/middleware-role.js");
-const verifyToken = require("./lib/middleware-tokenVerify.js");
+const mongoose = require("mongoose");
 
-dotenv.config();
+function configuration(env = process.env) {
+    const port = Number(env.PORT || 5000);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
+    if (!env.MONGO_URL || !/^mongodb(?:\+srv)?:\/\//.test(env.MONGO_URL)) throw new Error("MONGO_URL required");
+    if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) throw new Error("JWT_SECRET must be at least 32 characters");
+    const defaults = env.NODE_ENV === "production" ? ["https://college-management-system-nine.vercel.app"] : ["http://localhost:3000", "http://127.0.0.1:3000", "https://college-management-system-nine.vercel.app"];
+    const origins = env.FRONTEND_ORIGINS === undefined ? defaults : env.FRONTEND_ORIGINS.split(",").map(s => s.trim());
+    for (const origin of origins) {
+        let parsed;
+        try { parsed = new URL(origin); } catch { throw new Error("Invalid FRONTEND_ORIGINS"); }
+        if (parsed.origin !== origin || !(parsed.protocol === "https:" || (env.NODE_ENV !== "production" && parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname)))) throw new Error("Invalid FRONTEND_ORIGINS");
+    }
+    return { port, origins: new Set(origins), uri: env.MONGO_URL, host: env.HOST || "0.0.0.0" };
+}
+mongoose.set("bufferCommands", false);
 
-app.use(bodyParser.json({extended: true }))
-app.use(bodyParser.urlencoded({extended: true, limit: "50mb"}))
-app.use(express.json({limit: "50mb"}))
-app.use(fileUpload({ useTempFiles: true, tempFileDir: "/tmp/" }));
-
-
-cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET
-});
-
-// app.use(cors())
-app.use(cors({
-    origin: ["http://localhost:3000", "https://college-management-system-nine.vercel.app"],
-    methods: ["GET", "POST", "PUT", "DELETE"],
-    credentials: true,
-}))
-
-mongoose
-    .connect(process.env.MONGO_URL)
-    .then(() => console.log("Connected to MongoDB"))
-    .catch((err) => console.log("NOT CONNECTED TO NETWORK", err))
-
-app.get('/',(req,res)=>{
-    res.send(`API is running...`)
-});
-
-app.use('/Admin', adminRoute);
-app.use('/Complain', complainRoute);
-app.use('/Notice', noticeRoute);
-app.use('/Sclass', sclassRoute);
-app.use('/Student', studentRoute);
-app.use('/Subject', subjectRoute);
-app.use('/Teacher', teacherRoute);
-app.use('/Fees', feesRoute);
-app.use("/payment", paymentRoute);
-
-
-app.listen(PORT, () => {
-    console.log(`Server started at port no. ${PORT}`)
-})
+function createApp(config) {
+    const app = express();
+    app.disable("x-powered-by");
+    app.use((_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
+    app.use((req, res, next) => {
+        const origin = req.get("Origin");
+        if (origin && !config.origins.has(origin)) return res.status(403).json({ message: "Origin not allowed" });
+        next();
+    });
+    app.use(cors({ origin: [...config.origins], methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"], allowedHeaders: ["Authorization", "Content-Type"], credentials: true }));
+    app.get("/livez", (_req, res) => res.json({ status: "alive" }));
+    const readiness = async (_req, res) => {
+        if (mongoose.connection.readyState === 1) {
+            try {
+                await mongoose.connection.db.command({ ping: 1 }, { maxTimeMS: 1000 });
+                return res.json({ status: "ready" });
+            } catch { /* no database internals in responses */ }
+        }
+        return res.set("Retry-After", "3").status(503).json({ status: "unavailable" });
+    };
+    app.get(["/", "/healthz"], readiness);
+    app.use((_req, res, next) => {
+        if (mongoose.connection.readyState !== 1) return res.set("Retry-After", "3").status(503).json({ message: "Service temporarily unavailable" });
+        next();
+    });
+    app.use(express.json({ limit: "128kb" }));
+    app.use(express.urlencoded({ extended: false, limit: "128kb", parameterLimit: 100 }));
+    for (const [prefix, path] of [
+        ["Admin", "AdminRoute/adminRoute"], ["Complain", "StudentRoute/complainRoute"],
+        ["Notice", "AdminRoute/noticeRoute"], ["Sclass", "StudentRoute/sclassRoute"],
+        ["Student", "StudentRoute/studentRoute"], ["Subject", "TeacherRoute/subjectRoute"],
+        ["Teacher", "TeacherRoute/teacherRoute"], ["Fees", "StudentRoute/feesRoute"],
+        ["payment", "AdminRoute/paymentRoute"]
+    ]) app.use("/" + prefix, require("./routes/" + path));
+    app.use((_req, res) => res.status(404).json({ message: "Not found" }));
+    app.use((err, _req, res, next) => {
+        if (res.headersSent) return next(err);
+        if (err.status === 413) return res.status(413).json({ message: "Request too large" });
+        if (err.status === 400) return res.status(400).json({ message: "Invalid request" });
+        return res.status(500).json({ message: "Request failed" });
+    });
+    return app;
+}
+async function start() {
+    const config = configuration();
+    const app = createApp(config);
+    await mongoose.connect(config.uri, { serverSelectionTimeoutMS: 5000, connectTimeoutMS: 3000, socketTimeoutMS: 5000, heartbeatFrequencyMS: 2000 });
+    const server = app.listen(config.port, config.host, () => console.log("College API ready"));
+    server.requestTimeout = 30000;
+    server.headersTimeout = 10000;
+    let stopping = false;
+    const shutdown = () => {
+        if (stopping) return;
+        stopping = true;
+        const timeout = setTimeout(() => process.exit(1), 10000);
+        timeout.unref();
+        server.close(async () => {
+            try { await mongoose.disconnect(); clearTimeout(timeout); process.exit(0); }
+            catch { process.exit(1); }
+        });
+    };
+    process.once("SIGTERM", shutdown);
+    process.once("SIGINT", shutdown);
+    server.on("error", async () => { console.error("College API listen failed"); await mongoose.disconnect().catch(() => {}); process.exit(1); });
+}
+if (require.main === module) {
+    start().catch(async () => {
+        console.error("College API startup failed; check database connection and required configuration");
+        await mongoose.disconnect().catch(() => {});
+        process.exit(1);
+    });
+}
+module.exports = { configuration, createApp };

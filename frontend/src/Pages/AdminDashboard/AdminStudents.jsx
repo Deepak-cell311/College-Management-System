@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { Search, Trash2, User, Eye, GraduationCap } from 'lucide-react';
 import { ColorRing } from 'react-loader-spinner';
 
@@ -23,7 +23,7 @@ const AdminStudents = () => {
     const fetchAllStudent = async () => {
         setLoading(true);
         try {
-            const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Student/Students`);
+            const response = await axios.get(`/Student/Students`);
             if (Array.isArray(response.data)) {
                 const formattedData = response.data.map((student) => ({
                     _id: student._id || "N/A",
@@ -47,7 +47,7 @@ const AdminStudents = () => {
         if (!window.confirm("Are you sure you want to delete this student?")) return;
 
         try {
-            await axios.delete(`https://college-management-system-s6xa.onrender.com/Student/Student/${id}`);
+            await axios.delete(`/Student/Student/${id}`);
             setStudentTodo((prev) => prev.filter((student) => student._id !== id));
             toast.success("Student deleted successfully");
         } catch (error) {

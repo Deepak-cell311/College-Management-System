@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Trash2, User, Mail, BookOpen, Search, Eye } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { ColorRing } from 'react-loader-spinner';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 
 const AdminTeacher = () => {
   const [teacherData, setTeacherData] = useState([]);
@@ -18,7 +18,7 @@ const AdminTeacher = () => {
   const fetchTeacherData = async () => {
     setLoading(true);
     try {
-      const response = await axios.get('https://college-management-system-s6xa.onrender.com/Teacher/Teachers');
+      const response = await axios.get('/Teacher/Teachers');
       if (Array.isArray(response.data)) {
         const formattedSubjects = response.data.map((teacher) => ({
           _id: teacher._id,
@@ -42,7 +42,7 @@ const AdminTeacher = () => {
     if (!window.confirm("Are you sure you want to delete this teacher?")) return;
 
     try {
-      await axios.delete(`https://college-management-system-s6xa.onrender.com/Teacher/Teacher/${id}`);
+      await axios.delete(`/Teacher/Teacher/${id}`);
       setTeacherData(prev => prev.filter(teacher => teacher._id !== id));
       toast.success("Teacher deleted successfully");
     } catch (error) {

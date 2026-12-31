@@ -1,12 +1,14 @@
 import React, { useState } from 'react'
-import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { Link, Outlet, useNavigate, useLocation } from 'react-router'
 import { useAuth } from '../../Context/authProvider'
 import { toast } from 'react-toastify'
 
 const AdminDashBoard = () => {
-    const [menu, setMenu] = useState(true)
+    const [menu, setMenu] = useState(false)
     const navigate = useNavigate()
-    const { authStudent, setAuthStudent, logoutStudent } = useAuth()
+    const {
+  logoutStudent
+} = useAuth();
     const location = useLocation()
 
     const handleMenuBar = () => {
@@ -19,7 +21,7 @@ const AdminDashBoard = () => {
             navigate('/dashboard')
             toast.success("Logout sucessfully")
         } catch (error) {
-            console.error("Logout failed: ", error)
+            console.error("Logout failed")
         }
     }
 
@@ -30,11 +32,12 @@ const AdminDashBoard = () => {
     return (
         <>
             {/* Sidebar and main layout */}
-            <div className="flex h-screen bg-gray-900 text-white">
+            <div className="flex relative min-h-screen bg-gray-900 text-white">
                 {/* Sidebar toggle button for small screens */}
                 <button
                     onClick={handleMenuBar}
-                    className="md:hidden p-4 z-20 text-white hover:text-gray-400 focus:outline-none"
+                    aria-label={menu ? "Close student navigation" : "Open student navigation"} aria-expanded={menu}
+                    className="md:hidden px-3 py-3 z-30 self-start text-white hover:text-gray-400 focus:outline-none"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-6 h-6">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -42,7 +45,7 @@ const AdminDashBoard = () => {
                 </button>
 
                 {/* Sidebar */}
-                <div className={`bg-gray-800 shadow-lg transition-transform duration-300 transform ${menu ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 w-64 h-full flex-shrink-0`}>
+                <div className={`bg-gray-800 shadow-lg fixed top-0 bottom-0 left-0 z-20 md:static md:z-auto md:block ${menu ? 'block' : 'hidden'} w-64 shrink-0`} onClick={event=>{if(event.target.closest('a'))setMenu(false);}}>
                     <div className="flex flex-col h-full">
                         <div className="p-6 text-center text-xl font-semibold text-gray-100 border-b border-gray-700">
                             Student Dashboard
@@ -71,6 +74,11 @@ const AdminDashBoard = () => {
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
                                         </svg>
                                         Subject
+                                    </Link>
+                                </li>
+                                <li className="mb-4">
+                                    <Link to="/student/study-support" className={`flex items-center px-6 py-3 hover:bg-gray-700 ${linkStyle('/student/study-support')}`}>
+                                        <span className="mr-3" aria-hidden="true">✦</span> AI Study Support
                                     </Link>
                                 </li>
                                 <li className="mb-4">
@@ -108,7 +116,7 @@ const AdminDashBoard = () => {
                 </div>
 
                 {/* Content Area */}
-                <div className="flex-grow p-6 overflow-y-auto">
+                <div className="flex-1 min-w-0 p-2 md:p-6 overflow-y-auto">
                     <Outlet />
                 </div>
             </div>

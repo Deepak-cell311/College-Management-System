@@ -1,8 +1,10 @@
+import { MEMBER_KEYS } from "./memberApi";
+import { ADMIN_TOKEN_KEY } from "./adminApi";
 import 'react-toastify/dist/ReactToastify.css';
 import React, { lazy, Suspense, useEffect } from 'react'
-import AuthProvider, { useAuth } from './Context/authProvider.js';
+import AuthProvider from './Context/authProvider.jsx';
 import { ToastContainer } from 'react-toastify';
-import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router';
 
 const Register = lazy(() => import('./Pages/Register')) 
 const Login = lazy(() => import('./Pages/Login'))
@@ -29,6 +31,7 @@ const Dashboard = lazy(() => import("./Pages/Dashboard"));
 const StudentDashBoard = lazy(() => import("./Pages/StudentDashboard/StudentDashBoard"));
 const StudentHome = lazy(() => import("./Pages/StudentDashboard/StudentHome"));
 const StudentLogin = lazy(() => import("./Pages/StudentDashboard/StudentLogin.jsx"));
+const StudySupport = lazy(() => import("./Pages/StudentDashboard/StudySupport.jsx"));
 const StudentRegistration = lazy(() => import("./Pages/StudentDashboard/StudentRegistration.jsx"));
 const StudentSubject = lazy(() => import("./Pages/StudentDashboard/StudentSubject.jsx"));
 const StudentProfile = lazy(() => import("./Pages/StudentDashboard/StudentProfile.jsx"));
@@ -58,7 +61,7 @@ const Resources = lazy(() => import("../src/Components/FooterPages/Resources.jsx
 const Support = lazy(() => import("../src/Components/FooterPages/Support.jsx"));
 const PrivacyPolicy = lazy(() => import("./Components/FooterPages/PrivacyPolicy.jsx"));
 const TermsOfService = lazy(() => import("./Components/FooterPages/TermsOfService.jsx"));
-const cookiepolicy = lazy(() => import("./Components/FooterPages/CookiePolicy.jsx"));
+
 
 const App = () => {
   return (
@@ -74,10 +77,10 @@ const App = () => {
             <Route path="/admin/*" element={<AdminRoutes />} />
             <Route path='/student/*' element={<StudentRoutes />} />
             <Route path='/studentLogin' element={<StudentLogin />} />
-            <Route path='/StudentRegistration' element={<StudentRegistration />} />
+            <Route path='/StudentRegistration' element={<AdminEnrollment><StudentRegistration /></AdminEnrollment>} />
             <Route path='/teacher/*' element={<TeacherRoutes />} />
             <Route path='/teacherLogin' element={<TeacherLogin />} />
-            <Route path='/teacherRegister' element={<TeacherRegister />} />
+            <Route path='/teacherRegister' element={<AdminEnrollment><TeacherRegister /></AdminEnrollment>} />
             <Route path='/payment' element={<PaymentPage />} />
 
             <Route path="*" element={<NotFound />} />
@@ -91,22 +94,12 @@ const App = () => {
 
 // New component for admin routes
 const AdminRoutes = () => {
-  const { authUser } = useAuth()
-  const navigate = useNavigate()
-
+  const navigate = useNavigate();
+  const signedIn = Boolean(sessionStorage.getItem(ADMIN_TOKEN_KEY));
   useEffect(() => {
-    if (!authUser) {
-      navigate('/admin');
-      // return null;              // it causes an error which shows the ----->  useEffect must not return anything besides a function, which is used for clean-up. You returned null. If your effect does not require clean up, return undefined (or nothing).Uncaught TypeError: destroy is not a function
-      // return undefined
-      return undefined;           // optional
-    }
-  }, [authUser, navigate])
-
-  // if (!authUser) {
-  //   navigate('/adminLogin');
-  //   return null;
-  // }
+    if (!signedIn) navigate('/adminLogin', { replace: true });
+  }, [signedIn, navigate]);
+  if (!signedIn) return null;
 
   return (
       <Routes>
@@ -133,8 +126,19 @@ const AdminRoutes = () => {
   )
 }
 
+const AdminEnrollment = ({children}) => {
+  const navigate=useNavigate();
+  const signedIn=Boolean(sessionStorage.getItem(ADMIN_TOKEN_KEY));
+  useEffect(()=>{if (!signedIn) navigate("/adminLogin",{replace:true});},[signedIn,navigate]);
+  return signedIn ? children : null;
+};
+
 // New component for student routes
 const StudentRoutes = () => {
+  const navigate=useNavigate();
+  const signedIn=Boolean(sessionStorage.getItem(MEMBER_KEYS.Student));
+  useEffect(()=>{if (!signedIn) navigate("/studentLogin",{replace:true});},[signedIn,navigate]);
+  if (!signedIn) return null;
   return (
     <>
         <Routes>
@@ -142,6 +146,7 @@ const StudentRoutes = () => {
             <Route index element={<StudentHome />} />
             <Route path='home' element={<StudentHome />} />
             <Route path='subjects' element={<StudentSubject />} />
+            <Route path="study-support" element={<StudySupport />} />
             <Route path='fees' element={<StudentFees />} />
             <Route path='feesPayment' element={<StudentFeesPayment />} />
             <Route path='profile' element={<StudentProfile />} />
@@ -156,15 +161,10 @@ const StudentRoutes = () => {
 
 // New component for teacher routes
 const TeacherRoutes = () => {
-  const { authTeacher } = useAuth();
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    if (!authTeacher) {
-      navigate('/teacherLogin');
-      return undefined;
-    }
-  }, [authTeacher, navigate])
+  const navigate=useNavigate();
+  const signedIn=Boolean(sessionStorage.getItem(MEMBER_KEYS.Teacher));
+  useEffect(()=>{if (!signedIn) navigate("/teacherLogin",{replace:true});},[signedIn,navigate]);
+  if (!signedIn) return null;
   return (
     <>
         <Routes>

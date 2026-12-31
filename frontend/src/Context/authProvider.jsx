@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { clearMemberSession } from "../memberApi";
+import { clearAdminSession } from "../adminApi";
+import React, { createContext, useContext, useState } from 'react';
 import { toast } from 'react-toastify';
 
 export const AuthContext = createContext();
@@ -24,29 +26,24 @@ export default function AuthProvider({ children }) {
 
   // Admin logout
   const logOut = () => {
-    localStorage.removeItem("Admin");
+    clearAdminSession();
     setAuthUser(null);
     toast.success("Logged out successfully!");
   };
 
   // Teacher logout
   const logOutTeacher = () => {
-    localStorage.removeItem("Teacher");
+    clearMemberSession("Teacher");
     setAuthTeacher(null);
     toast.success("Logged out successfully!");
   };
 
   // Student Logout
   const logoutStudent = () => {
-    localStorage.removeItem("Student");
+    clearMemberSession("Student");
     setAuthStudent(null);
   }
 
-  // Debugging output
-  useEffect(() => {
-    console.log('Auth User:', authUser);
-    console.log('Auth Teacher:', authTeacher);
-  }, [authUser, authTeacher]);
 
   return (
     <AuthContext.Provider value={{ authUser, setAuthUser, logOut, logOutTeacher, authTeacher, setAuthTeacher, authStudent, setAuthStudent, logoutStudent }}>

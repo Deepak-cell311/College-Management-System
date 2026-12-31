@@ -29,7 +29,7 @@ const updateNotice = async (req, res) => {
     try {
         const result = await Notice.findByIdAndUpdate(req.params.id,
             { $set: req.body },
-            { new: true })
+            { returnDocument: 'after' })
         res.send(result)
     } catch (err) {
         res.status(500).json(err);

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2, BookOpen, Search, Filter, MoreVertical, Eye } from 'lucide-react';
+import { Trash2, BookOpen, Search, Eye } from 'lucide-react';
 import { toast } from 'react-toastify';
-import axios from 'axios';
+import { adminApi as axios } from '../../adminApi';
 import { ColorRing } from 'react-loader-spinner';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 const AdminSubject = () => {
   const [subjectTodo, setSubjectTodo] = useState([]);
@@ -14,7 +14,7 @@ const AdminSubject = () => {
   const fetchSubjectData = async () => {
     setLoading(true);
     try {
-      const response = await axios.get('https://college-management-system-s6xa.onrender.com/Subject/AllSubjects');
+      const response = await axios.get('/Subject/AllSubjects');
       if (Array.isArray(response.data)) {
         const formattedSubjects = response.data.map((subject) => ({
           id: subject._id,
@@ -41,7 +41,7 @@ const AdminSubject = () => {
     if (!window.confirm("Are you sure you want to delete this subject?")) return;
 
     try {
-      await axios.delete(`https://college-management-system-s6xa.onrender.com/Subject/Subject/${id}`);
+      await axios.delete(`/Subject/Subject/${id}`);
       setSubjectTodo(prev => prev.filter(subject => subject.id !== id));
       toast.success("Subject deleted successfully!");
     } catch (error) {

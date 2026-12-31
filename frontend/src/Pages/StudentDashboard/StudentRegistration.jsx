@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import logo from "../../assets/logo.jpg";
 import dams from "../../assets/dams.jpg";
 import { useForm } from 'react-hook-form';
-import axios from 'axios';
+import { adminApi as axios } from "../../adminApi";
 import { toast } from 'react-toastify';
 import { Asterisk } from 'lucide-react';
+import {newPasswordValidation} from "../../credentialPolicy";
 
 const StudentRegistration = () => {
   const navigate = useNavigate();
@@ -14,26 +15,25 @@ const StudentRegistration = () => {
   const [loading, setLoading] = useState(false)
 
   const handleOnSubmit = async (data) => {
-    console.log(data)
+
 
     try {
       setLoading(true)
-      const response = await axios.post("https://college-management-system-s6xa.onrender.com/Student/StudentReg", {
+      const response = await axios.post("/Student/StudentReg", {
         name: data.name,
         rollNum: data.rollNum,
         password: data.password,
         course: data.course,
       });
-      console.log(response.data)
 
-      if (response.data) {
+
+      if (response.data?._id) {
         toast.success('Registration successful.');
-        navigate("/StudentLogin");
+        navigate("/admin/home");
       } else {
         toast.error(response.data.message);
       }
     } catch (error) {
-      console.log(error)
       if (error.response) {
         toast.error(error.response.data.message);
       } else {
@@ -46,14 +46,13 @@ const StudentRegistration = () => {
 
   const getCourse = async () => {
     try {
-      const response = await axios.get(`https://college-management-system-s6xa.onrender.com/Sclass/SclassList`)
-      console.log("response data: ", response)
+      const response = await axios.get(`/Sclass/SclassList`)
+
       if (response.status === 200 || response.status === 201) {
-        setCourse(response.data)
+        setCourse(Array.isArray(response.data) ? response.data : [])
       }
     } catch (error) {
-      toast.error(error)
-      console.error(error)
+      toast.error("Unable to load courses")
     }
   }
 
@@ -115,10 +114,10 @@ const StudentRegistration = () => {
                     required: "Select your course",
                     minLength: { value: 2, message: "Course must be minimum 2 characters long" }
                   })} name="course" id="course" className=' cursor-pointer outline-none p-4 mb-3 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50'>
-                <option value="" aria-readonly aria-placeholder='Select your course'>Select Your Course</option>
+                <option value="">Select Your Course</option>
                 {course.map((course) => (
-                  <option 
-                    value={course.sclassName} aria-readonly
+                  <option
+                    value={course.sclassName}
                     className='cursor-pointer outline-none p-4 mb-3 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50'
                   >{course.sclassName}</option>
                 ))}
@@ -128,16 +127,16 @@ const StudentRegistration = () => {
               <input
                 {...register('password', {
                   required: "Password is required",
-                  minLength: { value: 8, message: "Password must be minimum 8 characters long" }
+                  validate: newPasswordValidation
                 })}
-                type="text"
+                type="password" autoComplete="new-password"
                 name='password'
                 id='password'
                 placeholder='Password'
                 className='outline-none p-4 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50' />
             </div>
 
-            <button className='bg-cyan-500 hover:bg-cyan-700 text-white mt-5 mb-1 py-4 font-bold w-full'>{loading ? "Registering..." : "Register"}</button>
+            <button disabled={loading} className='bg-cyan-500 hover:bg-cyan-700 text-white mt-5 mb-1 py-4 font-bold w-full'>{loading ? "Registering..." : "Register"}</button>
             <Link to="/StudentLogin" className='text-xl italic font-light'>Already have an account? <u className='font-sans'>Login Here</u></Link>
           </form>
         </div>

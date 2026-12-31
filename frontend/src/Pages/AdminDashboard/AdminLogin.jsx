@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router'
 import logo from "../../assets/logo.jpg"
 import dams from "../../assets/dams.jpg"
 import { useForm } from 'react-hook-form';
@@ -14,10 +14,9 @@ const AdminForm = () => {
   const { loading, error, isAuthenticated, profile } = useSelector(state => state.admin);
 
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm()
+  register,
+  handleSubmit
+} = useForm();
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -87,8 +86,7 @@ const AdminForm = () => {
                   required: "Password is required",
                   minLength: { value: 2, message: "Password must be minimum 8 character long " }
                 })}
-                // type={showPassword ? "text" : "password"}
-                type="text"
+                type="password"
                 name='password'
                 id='password'
                 placeholder='Password'

@@ -1,25 +1,29 @@
+const { uploadProfile } = require("../../lib/profile-upload");
 const bcrypt = require('bcryptjs');
 const Teacher = require('../../models/TeacherModel/teacherSchema.js');
 const Subject = require('../../models/TeacherModel/subjectSchema.js');
 const Sclass = require("../../models/StudentModel/sclassSchema.js")
-const cloudinary = require("cloudinary").v2
-const jwt = require("jsonwebtoken");
+const {validLoginPassword,validNewPassword,matchesPassword,signIdentity,admitLogin}=require("../../lib/credential-security");;
 
 const teacherRegister = async (req, res) => {
-    const { name, email, password, role, teacherSubject, teacherSclass } = req.body;
+    const { name, email, password, teacherSubject, teacherSclass } = req.body || {};
+    if (!validNewPassword(password)) return res.status(400).json({message:"New passwords need 12 characters, up to 72 UTF-8 bytes."});
+    if (![name,email,teacherSubject,teacherSclass].every(v=>typeof v==="string" && v.trim() && v.length<=254)) return res.status(400).json({message:"Invalid registration details"});
 
     try {
         const salt = await bcrypt.genSalt(10);
         const hashedPass = await bcrypt.hash(password, salt);
-        const subject = await Subject.findOne({ subName: teacherSubject });
         const sclass = await Sclass.findOne({ sclassName: teacherSclass });
+        if (!sclass) return res.status(400).json({message:"Class not found"});
+        const subject = await Subject.findOne({subName:teacherSubject,sclassName:sclass._id});
+        if (!subject || subject.teacher) return res.status(400).json({message:"Select an unassigned subject in this class"});
         const teachsubject = subject?._id;
         const teachsclass = sclass._id;
-        const teacher = new Teacher({ name, email, password: hashedPass, role, teachSubject: teachsubject, teachSclass: teachsclass });
+        const teacher = new Teacher({ name, email, password: hashedPass, role:"Teacher", teachSubject: teachsubject, teachSclass: teachsclass });
         const existingTeacherByEmail = await Teacher.findOne({ email });
 
         if (existingTeacherByEmail) {
-            res.send({ message: 'Email already exists' });
+            res.status(409).json({ message: 'Email already exists' });
         }
         else {
             let result = await teacher.save();
@@ -28,36 +32,28 @@ const teacherRegister = async (req, res) => {
             res.send(result);
         }
     } catch (error) {
-        console.error("Error in studentAttendance:", error);
-        res.status(500).json({ message: 'Internal Server Error', error: error.message });
+        res.status(500).json({message:"Registration failed"});
     }
 };
 
-const teacherLogIn = async (req, res) => {
+const teacherLogIn = async (req,res) => {
+    const {email,password}=req.body || {};
+    res.set("Cache-Control","no-store");
+    if (typeof email!=="string" || !email.trim() || email.length>254 || !validLoginPassword(password)) return res.status(400).json({message:"Invalid credentials"});
+    const secret=process.env.JWT_SECRET;
+    if (!secret || secret.length<32) return res.status(503).json({message:"Authentication unavailable"});
+    const release=admitLogin(res,"teacher",[email.trim().toLowerCase()]);
+    if (!release) return;
     try {
-        let teacher = await Teacher.findOne({ email: req.body.email });
-        if (teacher) {
-            const validated = await bcrypt.compare(req.body.password, teacher.password);
-            if (validated) {
-                teacher = await teacher.populate("teachSubject", "subName sessions")
-                teacher = await teacher.populate("teachSclass", "sclassName")
-                teacher.password = undefined;
-                teacher.password = undefined;
-                const token = jwt.sign(
-                    { email: teacher.email, role: "teacher" },
-                    process.env.JWT_SECRET,
-                    { expiresIn: "1h" }
-                );
-                res.send({ teacher, token });
-            } else {
-                res.send({ message: "Invalid password" });
-            }
-        } else {
-            res.send({ message: "Teacher not found" });
-        }
-    } catch (err) {
-        res.status(500).json(err);
-    }
+        const teacher = await Teacher.findOne({email:email.trim()});
+        if (!await matchesPassword(password,teacher)) return res.status(401).json({message:"Invalid credentials"});
+        await teacher.populate("teachSubject","subName sessions");
+        await teacher.populate("teachSclass","sclassName");
+        const token=signIdentity("teacher",teacher,secret);
+        return res.json({teacher:teacher.toJSON(),token});
+    } catch {
+        return res.status(503).json({message:"Authentication unavailable"});
+    } finally {release();}
 };
 
 const getTeachers = async (req, res) => {
@@ -101,7 +97,7 @@ const updateTeacherSubject = async (req, res) => {
         const updatedTeacher = await Teacher.findByIdAndUpdate(
             teacherId,
             { teachSubject },
-            { new: true }
+            { returnDocument: 'after' }
         );
         await Subject.findByIdAndUpdate(teachSubject, { teacher: updatedTeacher._id });
         res.send(updatedTeacher);
@@ -191,7 +187,6 @@ const uploadTeacherProfile = async (req, res) => {
 
         //  Extracting the id of an student --------> use local storage
         const { teacherId } = req.body;
-        console.log("Teacher Id: ", teacherId)
         if (!teacherId) {
             return res.status(400).json({ message: "Teacher ID is required" })
         }
@@ -204,20 +199,18 @@ const uploadTeacherProfile = async (req, res) => {
         const file = req.files.image;
 
         // Uploading image in cloudinary
-        const result = await cloudinary.uploader.upload(file.tempFilePath, {
-            folder: "teacherProfile"         // Make this on cloudinary
-        })
+        const result = await uploadProfile(file, "teacherProfile")
 
         // Save image details to MongoDB
         const updatingTeacher = await Teacher.findByIdAndUpdate(
             teacherId,
             { $push: { images: { public_id: result.public_id, url: result.secure_url } } },
-            { new: true }
+            { returnDocument: 'after' }
         )
 
-        console.log("Updating teacher: ", updatingTeacher)
         if (!updatingTeacher) { return res.status(400).json({ message: "Teacher not found" }) }
 
+        updatingTeacher.password = undefined;
         res.status(200).json({
             message: "Image upload successfully",
             imageUrl: result.secure_url,
@@ -225,8 +218,7 @@ const uploadTeacherProfile = async (req, res) => {
         })
 
     } catch (error) {
-        console.error("Image upload failed", error)
-        res.status(500).json({ message: "Image upload failed", error: error.message })
+        res.status(500).json({ message: "Image upload failed" })
     }
 }
 
