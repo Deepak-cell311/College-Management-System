@@ -1,3 +1,4 @@
+import { usePagination, Pagination } from '../../Components/Pagination';
 import React, { useEffect, useState } from 'react';
 import { Trash2, User, Mail, BookOpen, Search, Eye } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -59,6 +60,7 @@ const AdminTeacher = () => {
     teacher.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const pagination = usePagination(filteredTeachers, searchTerm);
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6">
       <div className="max-w-7xl mx-auto">
@@ -74,7 +76,7 @@ const AdminTeacher = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
               <input
                 type="text"
-                placeholder="Search teachers..."
+                aria-label="Search teachers" placeholder="Search teachers..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full bg-gray-800 border border-gray-700 text-gray-100 pl-10 pr-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
@@ -83,7 +85,8 @@ const AdminTeacher = () => {
           </div>
         </div>
 
-        {/* Content */}
+        {!loading && <Pagination pagination={pagination} total={filteredTeachers.length}/>}
+                {/* Content */}
         {loading ? (
           <div className="flex justify-center items-center h-64">
             <ColorRing visible={true} height="80" width="80" ariaLabel="loading" colors={['#60a5fa', '#34d399', '#f472b6', '#a78bfa', '#fbbf24']} />
@@ -94,8 +97,8 @@ const AdminTeacher = () => {
             <p className="text-lg font-medium">No teachers found</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredTeachers.map((teacher) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {pagination.visible.map((teacher) => (
               <div
                 key={teacher._id}
                 className="group bg-gray-800 rounded-xl border border-gray-700 p-6 hover:border-blue-500/50 hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-300"
@@ -107,14 +110,14 @@ const AdminTeacher = () => {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleTeacherRoute(teacher._id)}
-                      className="p-2 text-gray-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
+                      className="p-3 text-gray-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
                       title="View Details"
                     >
                       <Eye className="w-4 h-4" />
                     </button>
                     <button
                       onClick={(e) => deleteTeacher(teacher._id, e)}
-                      className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                      className="p-3 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
                       title="Delete Teacher"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -122,7 +125,7 @@ const AdminTeacher = () => {
                   </div>
                 </div>
 
-                <h3 className="text-xl font-bold text-gray-100 mb-1">{teacher.name}</h3>
+                <h3 className="text-lg break-words font-bold text-gray-100 mb-1">{teacher.name}</h3>
 
                 <div className="space-y-3 mt-4">
                   <div className="flex items-center gap-3 text-sm text-gray-400">

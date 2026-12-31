@@ -208,3 +208,6 @@ Sign-in now rejects passwords beyond bcrypt's 72 UTF-8-byte boundary. New studen
 
 ### Render startup recovery
 The 1 January hosted startup incident returned the older API after the new process exited before binding a port. See [Render startup recovery QA and configuration checklist](docs/render-startup-recovery-qa.md). The corrective slice adds bounded cold-database connection grace and redacted, actionable startup diagnostics; production deployment still needs verification.
+
+### Populated fictional demo (local only)
+For a realistic, disposable college database with 100 students, 50 teachers, 50 administrator records (one operator-configured login per role), and linked subjects, grades, attendance, notices, fee schedules and simulated receipts, follow [the safe demo seed guide](docs/fictional-demo-data.md). The seed never writes to the hosted/production database or overwrites existing records.

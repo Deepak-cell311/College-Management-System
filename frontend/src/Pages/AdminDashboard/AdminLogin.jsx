@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router'
-import logo from "../../assets/logo.jpg"
-import dams from "../../assets/dams.jpg"
+import AuthFrame from '../../Components/AuthFrame';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useDispatch, useSelector } from 'react-redux';
@@ -45,60 +44,17 @@ const AdminForm = () => {
     ))
   }
 
-  return (
-    <>
-      <div className='main flex flex-col md:h-screen h-screen bg-blue-600 w-full md:flex-row md:overflow-y-hidden'>
-        <div className='image bg-green-700 w-full md:h-screen'>
-          <img className='h-full w-full md:h-screen object-fit ' src={dams} alt="dams college" />
-        </div>
-        <div className='bg-white w-full h-full md:w-3/4 md:h-screen'>
-          <div className='logo'><img className='rounded-full mx-auto w-3/4 h-40 object-cover filter-inverted ' src={logo} alt="dams logo" /></div>
-          <h1 className='text-center text-3xl'>Admin Login</h1>
-          <form onSubmit={handleSubmit(handleOnSubmitAdmin, onError)} className='px-10 md:p-10 mx-auto'>
-            <div className='mx-auto flex flex-col'>
-              <label htmlFor="adminName" className='text-black mb-1'>Admin Name</label>
-              <input
-                {...register('adminName', {
-                  required: "Admin Name is required",
-                  minLength: { value: 2, message: "Admin Name must be at least 2 characters" }
-                })}
-                type="text"
-                name='adminName'
-                id='adminName'
-                placeholder='Admin Name'
-                className='outline-none p-4 mb-6 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50' />
-
-              <label htmlFor="email" className='text-black'>Admin Email</label>
-              <input
-                {...register('email', {
-                  required: "Email is required",
-                  pattern: { value: /^\S+@\S+$/i, message: "Invalid email address" }
-                })}
-                type="email"
-                name='email'
-                id='email'
-                placeholder='Enter Your Email'
-                className='outline-none p-4 mb-6 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50' />
-
-              <label htmlFor="password" className='text-black'>Password</label>
-              <input
-                {...register('password', {
-                  required: "Password is required",
-                  minLength: { value: 2, message: "Password must be minimum 8 character long " }
-                })}
-                type="password"
-                name='password'
-                id='password'
-                placeholder='Password'
-                className='outline-none p-4 shadow-lg border-2 border-zinc-400 text-black shadow-red-500/50' />
-            </div>
-
-            <button disabled={loading} className='bg-cyan-500 hover:bg-cyan-700 text-white mt-5 py-4 font-bold w-full'>{loading ? "Please wait..." : "Admin Login"}</button>
-          </form>
-        </div>
-      </div>
-    </>
-  )
-}
+  return <AuthFrame title="Admin Login" description="Sign in to manage your college workspace.">
+    <form onSubmit={handleSubmit(handleOnSubmitAdmin, onError)}>
+      <label htmlFor="adminName">Admin Name</label>
+      <input {...register('adminName', {required: "Admin Name is required"})} id="adminName" type="text" autoComplete="name" required />
+      <label htmlFor="email">Admin Email</label>
+      <input {...register('email', {required: "Admin Email is required"})} id="email" type="email" autoComplete="username" required />
+      <label htmlFor="password">Password</label>
+      <input {...register('password', {required: "Password is required"})} id="password" type="password" autoComplete="current-password" required />
+      <button type="submit" disabled={loading}>{loading ? "Signing in…" : "Admin Login"}</button>
+    </form>
+  </AuthFrame>;
+};
 
 export default AdminForm

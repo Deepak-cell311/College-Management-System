@@ -105,93 +105,31 @@ const TeacherAttendance = () => {
 
 
 
-    return (
-        <div className="w-full flex flex-col items-center justify-center min-h-screen p-5 bg-gray-100 dark:bg-gray-900">
-            <div className="w-full max-w-4xl">
-                <h2 className="text-5xl font-bold mb-6 text-gray-900 dark:text-white text-center">
-                    <u>Student Attendance</u>
-                </h2>
-
-                <div className="mb-4 flex justify-end space-x-4">
-                    <button
-                        onClick={() => handleSelectAll(true)}
-                        className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
-                    >
-                        Mark All Present
-                    </button>
-                    <button
-                        onClick={() => handleSelectAll(false)}
-                        className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
-                    >
-                        Mark All Absent
-                    </button>
-                </div>
-
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
-                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                        <thead className="bg-gray-50 dark:bg-gray-700">
-                            <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                    S.No
-                                </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                    Roll No
-                                </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                    Name
-                                </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                    Status
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200 dark:divide-gray-700 dark:bg-gray-800">
-                            {studentData.map((student, index) => (
-                                <tr
-                                    key={student._id}
-                                    className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                                >
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-200">
-                                        {index + 1 || "N/A"}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-200">
-                                        {student.rollNum || "N/A"}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-200">
-                                        {student.name || 'N/A'}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="flex items-center space-x-2">
-                                            <input
-                                                type="checkbox"
-                                                checked={student.present}
-                                                onChange={() => handleAttendanceChange(student._id)}
-                                                className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded cursor-pointer"
-                                            />
-                                            <span className={`text-sm ${student.present ? 'text-green-600' : 'text-red-600'}`}>
-                                                {student.present ? 'Present' : 'Absent'}
-                                            </span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-
-                <div className="mt-6 flex justify-center">
-                    <button
-                        className={`px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors
-                            ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        onClick={handleSubmit}
-                        disabled={isSubmitting}
-                    >
-                        {isSubmitting ? 'Submitting...' : 'Submit Attendance'}
-                    </button>
-                </div>
+    const presentCount=studentData.filter(student=>student.present).length;
+    return <section className="workspace-home">
+        <header className="workspace-welcome">
+            <p className="workspace-eyebrow">Assigned classroom</p>
+            <h1 className="workspace-title">Student Attendance</h1>
+            <p className="workspace-description">Review the assigned roster before submitting attendance for today.</p>
+            <div className="workspace-actions">
+                <button className="workspace-action" type="button" disabled={isSubmitting||!studentData.length} onClick={()=>handleSelectAll(true)}>Mark All Present</button>
+                <button className="workspace-action" type="button" disabled={isSubmitting||!studentData.length} onClick={()=>handleSelectAll(false)}>Mark All Absent</button>
             </div>
-        </div>
-    );
+        </header>
+        <section className="workspace-card">
+            <div className="workspace-card-head"><h2>Class roster</h2><p aria-live="polite" className="workspace-description">{presentCount} present · {studentData.length-presentCount} absent</p></div>
+            {!studentData.length?<p className="workspace-description">No assigned students loaded.</p>:<ul className="workspace-roster">
+                {studentData.map(student=><li key={student._id} className="workspace-roster-row">
+                    <div><strong>{student.name || 'N/A'}</strong><small>Roll no. {student.rollNum ?? 'N/A'}</small></div>
+                    <label className="workspace-roster-check" data-present={student.present}>
+                        <input type="checkbox" checked={student.present} onChange={()=>handleAttendanceChange(student._id)} disabled={isSubmitting} aria-label={`Mark ${student.name} present`}/>
+                        {student.present?'Present':'Absent'}
+                    </label>
+                </li>)}
+            </ul>}
+            <button className="workspace-action mt-4" onClick={handleSubmit} disabled={isSubmitting||!studentData.length}>{isSubmitting?'Submitting…':'Submit Attendance'}</button>
+        </section>
+    </section>;
 };
 
 export default TeacherAttendance;

@@ -1,0 +1,22 @@
+.workspace-shell.demo-layout {display:block}
+.demo-header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:#101a2b;border-bottom:1px solid #334258;padding:10px clamp(12px,3vw,32px)}
+.demo-header strong{font-size:15px;letter-spacing:-.02em}
+.demo-content{padding:clamp(12px,3vw,32px);max-width:1120px}
+.demo-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.demo-tabs button{display:flex;align-items:center;gap:7px;min-height:44px;padding:9px 12px;background:#223650;color:#e5edf7;border:1px solid #4c6383;border-radius:9px;font-weight:600;font-size:13px}
+.demo-tabs button[aria-pressed=true]{background:#2458a6;border-color:#93c5fd;color:#fff}
+.demo-tabs button span{color:#cfe0fa;background:#101a2b;border-radius:10px;padding:1px 6px}
+.demo-filter{display:grid;gap:6px;font-size:13px;color:#c5d2e4;font-weight:600;width:100%;max-width:460px}
+.demo-filter :is(input,select){min-height:46px;border:1px solid #526784;color:#f8fafc;background:#101a2b;border-radius:9px;padding:10px 12px;font-size:16px;width:100%}
+.demo-directory-header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
+.demo-directory-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.demo-record{background:#101a2b;border:1px solid #334258;padding:14px;border-radius:10px;overflow-wrap:anywhere}
+.demo-record h3{font-size:16px;font-weight:700;margin-bottom:10px}
+.demo-record dl{display:grid;gap:8px}
+.demo-record dt{color:#a8b6ca;font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.demo-record dd{font-size:13px;color:#f0f5ff}
+.demo-record details{border-top:1px solid #334258;padding-top:10px;margin-top:12px;font-size:13px;color:#c9dafa;line-height:1.55}
+.demo-record details ul{margin-top:10px;padding-left:18px;list-style:disc}
+.demo-record summary{cursor:pointer;min-height:40px}
+@media(min-width:640px){.demo-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px){.demo-directory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

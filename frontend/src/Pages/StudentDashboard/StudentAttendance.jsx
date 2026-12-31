@@ -1,183 +1,58 @@
-import React, { useEffect, useState } from 'react'
-import CanvasJSReact from '@canvasjs/react-charts';
-import { format } from 'date-fns'
-import { studentApi as axios } from "../../memberApi";
-import { ColorRing } from 'react-loader-spinner'
-import { toast } from 'react-toastify';
+import { useEffect, useState } from 'react';
+import { ClipboardCheck, CheckCircle2, CircleX } from 'lucide-react';
+import { studentApi } from '../../memberApi';
+import { Metric } from '../../Components/WorkspaceHome';
+import { Pagination, usePagination } from '../../Components/Pagination';
 
-const StudentAttendance = () => {
-  const CanvasJSChart = CanvasJSReact.CanvasJSChart;
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState("attendance");
-  const [studentData, setStudentData] = useState([]);
-
-  const totalClasses = studentData.length > 0 ? studentData[0].attendance.length : 0;
-  const totalPresent = studentData.length > 0 ? studentData[0].attendance.filter(att => att.status === "Present").length : 0;
-  const attendancePercentage = totalClasses > 0 ? ((totalPresent / totalClasses) * 100).toFixed(2) + "%" : "0%";
-
-  const attendanceChartOptions = {
-    animationEnabled: true,
-    theme: "dark2",
-    title: { text: "Attendance Chart" },
-    data: [{
-      type: "pie",
-      indexLabel: "{label}: {y}%",
-      dataPoints: [
-        { y: parseFloat(totalPresent), label: "Present" },
-        { y: totalClasses - totalPresent, label: "Absent" }
-      ]
-    }]
-  };
-
-  const marksChartOptions = {
-    animationEnabled: true,
-    theme: "dark2",
-    title: { text: "Marks" },
-    data: [{
-      type: "pie",
-      indexLabel: "{label}: {y}%",
-      dataPoints: studentData.length > 0
-        ? studentData[0].examResult.map(item => ({
-          y: item.marksObtained,
-          label: item.subName
-        }))
-        : []
-    }]
-  };
-
-
-  const fetchStudentData = async () => {
-    const studentData = localStorage.getItem("Student");
-    if (!studentData) {
-      toast.error("No student data found. Please log in.");
-      return;
-    }
-
-    const student = JSON.parse(studentData);
-    const sclassName = student?._id;
-
-    setLoading(true);
-    try {
-      const response = await axios.get(`/Student/Student/${sclassName}`);
-      if (response.data) {
-        setStudentData([{
-          ...response.data,
-          attendance: response.data.attendance.map(att => ({
-            ...att,
-            date: format(new Date(att.date), 'MMMM dd, yyyy, h:mm a')
-          }))
-        }]);
-      }
-    } catch (error) {
-      setError("Error fetching student data.");
-    } finally {
-      setLoading(false);
-    }
-  };
-  const handleTabChange = (tab) => setActiveTab(tab)
-
-  useEffect(() => {
-    fetchStudentData();
-  }, []);
-
-
-  return (
-    <div className='container mx-auto px-5 py-10 dark:bg-gray-900 bg-gray-100 min-h-screen'>
-      {/* Tab Navigation */}
-      <nav className='fixed top-0 w-full left-0 mx-64 right-20 z-10 bg-gray-900 rounded-lg shadow-lg'>
-        <ul className='flex  py-5'>
-          {['attendance', 'marks'].map((tab) => (
-            <li
-              key={tab}
-              onClick={() => handleTabChange(tab)}
-              className={`relative mx-10 cursor-pointer flex flex-col text-lg font-semibold transition-all duration-300 
-                    ${activeTab === tab ? 'text-zinc-400' : 'text-gray-600 hover:text-blue-400'}`}
-            >
-              <span className={`absolute bottom-0 left-0 w-full h-1 transition-all duration-300 
-                         ${activeTab === tab ? 'bg-blue-500' : 'bg-transparent'}`}></span>
-              {tab.toUpperCase()}
-              <div className={`absolute transition-transform duration-300 ${activeTab === tab ? 'scale-100' : 'scale-0'}`}>
-                <div className='bg-blue-500 rounded-full w-2 h-2 animate-ping mx-7'></div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {/* Main Content */}
-      <div className='mt-10'>
-        {loading ? (
-          <div className='flex justify-center items-center h-96'>
-            <ColorRing visible={true} height="80" width="80" ariaLabel="loading" colors={['#e15b64', '#f47e60', '#f8b26a', '#abbd81', '#849b87']} />
-          </div>
-        ) : error ? (
-          <div className='text-center text-red-500'>{error}</div>
-        ) : (
-          <>
-            {activeTab === "attendance" ? (
-              <>
-                <h1 className='text-5xl font-extrabold text-center text-gray-200 mb-10'><u>Attendance</u></h1>
-                <h1 className='text-2xl mb-5 italic font-bold'>Overall percentage is : {attendancePercentage}</h1>
-                <div className='flex flex-col lg:flex-row gap-8 items-start'>
-                  <div className='flex-1'>
-                    <CanvasJSChart options={attendanceChartOptions} />
-                  </div>
-                  <div className='flex-1'>
-                    <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
-                      <thead className='bg-gray-50 dark:bg-gray-700'>
-                        <tr>
-                          <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider'>Date</th>
-                          <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider'>Subject</th>
-                          <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider'>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className='bg-white divide-y divide-gray-200 dark:divide-gray-700 dark:bg-gray-800'>
-                        {studentData[0].attendance.slice().reverse().map((att, index) => (
-                          <tr key={index} className='hover:bg-gray-700 transition'>
-                            <td className='px-6 py-4 text-sm text-gray-900 dark:text-gray-200'>{att.date}</td>
-                            <td className='px-6 py-4 text-sm text-gray-900 dark:text-gray-200'>{att.subName}</td>
-                            <td className='px-6 py-4 text-sm text-gray-900 dark:text-gray-200'>{att.status}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <h1 className='text-5xl font-extrabold text-center text-gray-200 mb-10'><u>Marks</u></h1>
-                <div className='flex flex-col lg:flex-row gap-8 items-start'>
-                  <div className='flex-1'>
-                    <CanvasJSChart options={marksChartOptions} />
-                  </div>
-                  <div className='flex-1'>
-                    <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
-                      <thead className='bg-gray-50 dark:bg-gray-700'>
-                        <tr>
-                          <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider'>Subject Name</th>
-                          <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider'>Marks</th>
-                        </tr>
-                      </thead>
-                      <tbody className='bg-white divide-y divide-gray-200 dark:divide-gray-700 dark:bg-gray-800'>
-                        {studentData[0].examResult.map((result, index) => (
-                          <tr key={index} className='hover:bg-gray-700 transition'>
-                            <td className='px-6 py-4 text-sm text-gray-900 dark:text-gray-200'>{result.subName}</td>
-                            <td className='px-6 py-4 text-sm text-gray-900 dark:text-gray-200'>{result.marksObtained}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </div>
-    </div>
-  );
+export default function StudentAttendance() {
+    const [record,setRecord]=useState(null);
+    const [error,setError]=useState('');
+    const [tab,setTab]=useState('attendance');
+    useEffect(()=>{
+        let active=true;
+        async function load(){
+            try {
+                const student=JSON.parse(localStorage.getItem('Student')||'null');
+                if(!student?._id)throw new Error('No student selected');
+                const {data}=await studentApi.get('/Student/Student/'+student._id);
+                if(!data?._id)throw new Error('Invalid student data');
+                if(active)setRecord(data);
+            }catch(err){if(active)setError(err.response?.data?.message||'Unable to load your records');}
+        }
+        load();
+        return()=>{active=false;};
+    },[]);
+    const attendance=Array.isArray(record?.attendance)?[...record.attendance].sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)):[];
+    const marks=Array.isArray(record?.examResult)?record.examResult:[];
+    const present=attendance.filter(row=>row.status==='Present').length;
+    const absent=attendance.filter(row=>row.status==='Absent').length;
+    const rate=present+absent?Math.round(present*100/(present+absent)):null;
+    const rows=tab==='attendance'?attendance:marks;
+    const pagination=usePagination(rows,tab);
+    return <section className="workspace-home">
+        <header className="workspace-welcome"><p className="workspace-eyebrow">Academic records</p><h1 className="workspace-title">Attendance &amp; marks</h1><p className="workspace-description">Review your recorded attendance and exam results.</p>
+            <div className="workspace-actions" aria-label="Record type">
+                <button type="button" className="workspace-action" aria-pressed={tab==='attendance'} onClick={()=>setTab('attendance')}>Attendance</button>
+                <button type="button" className="workspace-action" aria-pressed={tab==='marks'} onClick={()=>setTab('marks')}>Marks</button>
+            </div>
+        </header>
+        {error ? <p role="alert">{error}</p> : !record ? <p role="status">Loading academic records…</p> : <>
+            {tab==='attendance' && <section className="workspace-metrics" aria-label="Recorded attendance summary">
+                <Metric icon={ClipboardCheck} label="Recorded attendance" value={rate===null?'—':rate+'%'} detail="Present / recorded present and absent sessions"/>
+                <Metric icon={CheckCircle2} label="Sessions present" value={present} detail="Recorded present"/>
+                <Metric icon={CircleX} label="Sessions absent" value={absent} detail="Recorded absent"/>
+            </section>}
+            <section className="workspace-card"><h2>{tab==='attendance'?'Attendance history':'Exam results'}</h2>
+                {!rows.length ? <p className="workspace-description">No records available yet.</p>:<>
+                    <Pagination pagination={pagination} total={rows.length}/>
+                    <ul className="workspace-roster">
+                        {pagination.visible.map((row,index)=><li key={row._id||`${pagination.first+index}-${row.subName}`} className="workspace-roster-row">
+                            <div><strong>{row.subName || 'Unnamed subject'}</strong>{tab==='attendance'&&<small>{!isNaN(Date.parse(row.date))?new Date(row.date).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Date unavailable'}</small>}</div>
+                            <span className="workspace-roster-check" data-present={tab==='attendance'?row.status==='Present':undefined}>{tab==='attendance'?(row.status||'Not recorded'):(row.marksObtained??'Not recorded')}</span>
+                        </li>)}
+                    </ul>
+                </>}
+            </section>
+        </>}
+    </section>;
 }
-
-export default StudentAttendance;

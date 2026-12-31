@@ -45,7 +45,7 @@ export default function Hero() {
             transition={{ duration: 0.8, delay: 0.5 }}
             className="flex flex-col sm:flex-row gap-4 justify-center items-center"
           >
-            <Link to="/welcome">
+            <Link to="/dashboard">
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -54,13 +54,13 @@ export default function Hero() {
               Get Started
             </motion.button>
             </Link>
-            <Link to="/welcome">
+            <Link to="/demo">
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="px-8 py-4 bg-white text-blue-600 font-semibold rounded-xl shadow-lg hover:shadow-xl transition-shadow border-2 border-blue-600"
             >
-              Schedule Demo
+              Explore demo
             </motion.button>
             </Link>
           </motion.div>
