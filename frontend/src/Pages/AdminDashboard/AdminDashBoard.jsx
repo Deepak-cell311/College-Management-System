@@ -1,4 +1,4 @@
-import { LayoutDashboard, BookOpen, LibraryBig, Users, GraduationCap, Bell, UserRound } from 'lucide-react';
+import { LayoutDashboard, BookOpen, LibraryBig, Users, GraduationCap, Bell, UserRound, MessageSquareText } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../Context/authProvider';
 import { useDispatch } from 'react-redux';
@@ -12,6 +12,7 @@ const items = [
     {label: 'Teachers', path: '/admin/teachers', icon: Users},
     {label: 'Students', path: '/admin/adminStudent', icon: GraduationCap},
     {label: 'Notices', path: '/admin/notices', icon: Bell},
+    {label: 'Support Desk', path: '/admin/support-requests', icon: MessageSquareText},
     {label: 'Profile', path: '/admin/profile', icon: UserRound}
 ];
 

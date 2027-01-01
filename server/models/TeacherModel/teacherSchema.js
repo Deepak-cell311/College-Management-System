@@ -1,6 +1,11 @@
 const mongoose = require("mongoose")
 
+const timetableSchema = new mongoose.Schema({
+    revision:{type:Number,required:true},
+    sessions:[{_id:false,id:{type:String,required:true},course:{type:String,required:true},day:{type:String,required:true},time:{type:String,required:true}}]
+},{_id:false});
 const teacherSchema = new mongoose.Schema({
+    personalTimetable:{type:timetableSchema,select:false},
     name: {
         type: String,
         required: true,
@@ -43,6 +48,6 @@ const teacherSchema = new mongoose.Schema({
     }]
 }, { timestamps: true });
 
-teacherSchema.set("toJSON", {transform: (_doc,ret) => {delete ret.password; return ret;}});
+teacherSchema.set("toJSON", {transform: (_doc,ret) => {delete ret.password; delete ret.personalTimetable; return ret;}});
 
 module.exports = mongoose.model("teacher", teacherSchema)

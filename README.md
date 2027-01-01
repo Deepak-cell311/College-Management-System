@@ -16,18 +16,21 @@ This College Management System is developed to assist college administrators in 
 
 ### Admin Dashboard
 - Administrator-managed student and teacher enrollment, class/subject management and signed access control.
-- Admin-only student password reset API; a dedicated reset screen is still planned.
+- Administrator-managed student password reset screen with an explicit identity check and matching masked fields (PR #6).
+- Candidate: student support desk, with role-scoped incoming requests, status filters, pagination and a recorded office response.
 - Class and attendance management with authorization checks. Real fee collection is disabled.
 
 ### Teacher Dashboard
 - **Class Management**: View assigned classes, manage student attendance, and record session details.
 - **Attendance Management**: Track daily attendance of students in assigned classes.
 - View assigned class records and attendance within the permitted scope.
+- Candidate: account-backed personal timetable with versioned saves (not an official institutional schedule).
 
 ### Student Dashboard
-- **Profile Overview**: View personal details, class schedule, and assigned subjects.
+- **Profile Overview**: View personal details and assigned subjects.
 - Own attendance records and AI Study Assistant with advisory suggestions from an original local fictional-example classifier.
 - Simulated semester fee snapshots and duplicate-safe receipts; no real payments.
+- Candidate: submit and track own college-office support requests, without exposing other students’ records or sending external messages.
 
 ---
 
@@ -44,7 +47,7 @@ This College Management System is developed to assist college administrators in 
 
 ## 🚀 Getting Started
 
-**Release status (1 January 2027):** [PR #2](https://github.com/Deepak-cell311/College-Management-System/pull/2) was merged into main at `4b3f665eead917194fd62723a833c7435001c228`. Both [main CI jobs](https://github.com/Deepak-cell311/College-Management-System/actions/runs/53030442313) passed. The [production Vercel frontend](https://college-management-system-nine.vercel.app/) is READY, with homepage and student deep link returning HTTP 200. This does not establish that the hosted Render backend/database has been upgraded or that hosted login works. The backend recovery/configuration, coordinated rollout and isolated hosted test account provisioning remain separate gates.
+**Release status (1 January 2027):** main `8b89d163847bb84082cf3aefb22eebeed30b2f74` is Vercel production READY. [PR #5](https://github.com/Deepak-cell311/College-Management-System/pull/5) shipped the responsive read-only [fictional demo](https://college-management-system-nine.vercel.app/demo); [PR #6](https://github.com/Deepak-cell311/College-Management-System/pull/6) shipped the administrator-managed student reset UI. Render /healthz returned ready after the owner corrected the short JWT signing secret, and again on 1 January at 12:05 IST. Real hosted role login is still not independently verified. [Draft PR #7](https://github.com/Deepak-cell311/College-Management-System/pull/7) stages personal teacher plans and the support desk; it is not a live feature release. Recovery/configuration and coordinated backend-first rollout remain required.
 
 Prerequisites: Git, Node.js 24.24.0/npm 11, and an isolated local MongoDB 7 (7.0.24 used in QA). No Redis dependency or payment keys are needed.
 
@@ -214,3 +217,19 @@ For a realistic, disposable college database with 100 students, 50 teachers, 50 
 
 ### Administrator-managed student password recovery
 From Admin → All Students → select the student → Account, verify the student identity, enter and confirm a new password privately, then acknowledge that existing sessions will be invalidated. A failed connection can leave an uncertain outcome; the application does not automatically replay the reset. See [reset workflow and verification](docs/admin-student-reset-qa.md). Never publish passwords or use production records for test fixtures.
+
+### Personal teacher timetable (release candidate)
+From the teacher workspace choose Schedule. The timetable now uses the signed teacher account and MongoDB to save up to 50 weekly sessions; add, edit, delete, and refresh to retrieve the saved state. Identical day/time slots are rejected. This is a personal planning tool, not an official college-wide timetable. Conflicting edits or an unconfirmed save require a read-only refresh rather than retrying a stale write. See [implementation and QA](docs/personal-teacher-timetable-qa.md). This candidate requires coordinated backend and frontend rollout before hosted use.
+
+
+### Student support desk (draft candidate)
+
+The signed student workspace includes **Support Requests**; it shows only the current account’s requests. Submit category, bounded subject and details; a client-generated request reference allows an explicit same-request retry if the response was lost. The college office uses **Support Desk** under Admin to view paginated status-filtered requests and resolve a selected request with an explicit office response. No emails are sent. The student's history shows the resolution. Do not enter sensitive data in the portfolio demo.
+
+- GET /SupportDesk/mine; POST /SupportDesk/mine (student only, no supplied student ID).
+- GET /SupportDesk/admin?status=Open&page=1 (admin only, 20 records per page).
+- PUT /SupportDesk/admin/:studentId/:id (admin only, exact revision and response).
+- Separate bounded student_support_desks collection: one document/student, at most 50 retained requests. Atomic append, duplicate-safe client reference and atomic resolution revision protect concurrent saves. This does not migrate existing legacy complaints; public demo snapshot remains fictional and read-only.
+- After failure, refresh first. The student can explicitly retry the same reference, and the admin can filter All to inspect a committed response. No automatic write replay and no public/production test account creation.
+
+See [support desk QA](docs/student-support-desk-qa.md) for exact local verification and limitations. New functionality is candidate-only until coordinated production verification.

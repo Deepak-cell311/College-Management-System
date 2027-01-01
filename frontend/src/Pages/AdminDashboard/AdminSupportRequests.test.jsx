@@ -1,0 +1,24 @@
+import {render,screen,fireEvent,cleanup} from '@testing-library/react';
+import {vi} from 'vitest';
+import AdminSupportRequests from './AdminSupportRequests';
+import {adminApi} from '../../adminApi';
+vi.mock('../../adminApi',()=>({adminApi:{get:vi.fn(),put:vi.fn()}}));
+const item={id:'ref',studentId:'student',studentName:'Fictional Student',rollNum:101,subject:'Fictional question',detail:'Fictional details',category:'Other',createdAt:'2027-01-01T00:00:00Z',revision:1,status:'Open'};
+beforeEach(()=>{vi.clearAllMocks();adminApi.get.mockResolvedValue({data:{items:[item],total:1,page:1,pageSize:20,maxPage:1000}});});
+afterEach(cleanup);
+test('administrator selects a request and confirms response, then reads only after unknown result',async()=>{
+    render(<AdminSupportRequests/>);
+    fireEvent.click(await screen.findByRole('button',{name:'Respond to request'}));
+    const resolve=screen.getByRole('button',{name:'Resolve request'});
+    fireEvent.change(screen.getByLabelText('Resolution'),{target:{value:'Fictional office response'}});
+    expect(resolve).toBeDisabled();fireEvent.click(screen.getByRole('checkbox'));expect(resolve).toBeEnabled();
+    adminApi.put.mockRejectedValue(new Error('lost'));
+    fireEvent.click(resolve);expect(await screen.findByRole('alert')).toHaveTextContent('Resolution not confirmed');
+    expect(resolve).toBeDisabled();expect(adminApi.put).toHaveBeenCalledTimes(1);
+    expect(adminApi.put.mock.calls[0][1]).toEqual({resolution:'Fictional office response',revision:1});
+    adminApi.get.mockResolvedValue({data:{items:[{...item,status:'Resolved',resolution:'Fictional office response',revision:2}],total:1,page:1,pageSize:20,maxPage:1000}});
+    fireEvent.change(screen.getByLabelText('Filter status'),{target:{value:'All'}});
+    await screen.findByText('Resolved',{exact:true});
+    expect(screen.queryByRole('button',{name:'Resolve request'})).not.toBeInTheDocument();
+    expect(adminApi.put).toHaveBeenCalledTimes(1);
+});

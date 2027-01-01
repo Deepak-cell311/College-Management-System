@@ -1,4 +1,4 @@
-import { LayoutDashboard, ClipboardCheck, BookOpen, Sparkles, ReceiptText, Wallet, UserRound } from 'lucide-react';
+import { LayoutDashboard, ClipboardCheck, BookOpen, Sparkles, ReceiptText, Wallet, UserRound, MessageSquareText } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../Context/authProvider';
 import WorkspaceShell from '../../Components/WorkspaceShell';
@@ -10,6 +10,7 @@ const items = [
     {label: 'AI Study Support', path: '/student/study-support', icon: Sparkles},
     {label: 'Fees Detail', path: '/student/fees', icon: ReceiptText},
     {label: 'Fees Payment', path: '/student/feesPayment', icon: Wallet},
+    {label: 'Support Requests', path: '/student/support-requests', icon: MessageSquareText},
     {label: 'Profile', path: '/student/profile', icon: UserRound}
 ];
 

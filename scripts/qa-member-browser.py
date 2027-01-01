@@ -34,6 +34,40 @@ with sync_playwright() as p:
     with page.expect_response(lambda r:"/Student/StudentAttendances" in r.url and r.request.method=="PUT") as saved:
         page.get_by_role("button",name="Submit Attendance",exact=True).click()
     assert saved.value.status==200 and saved.value.json()["marked"]==2
+    page.goto(BASE+"/teacher/subjects")
+    expect(page.get_by_role("heading",name="Teacher Timetable")).to_be_visible()
+    page.get_by_label("Course").fill("QA Planning")
+    page.get_by_label("Day").select_option("Monday")
+    page.get_by_label("Time").fill("09:00")
+    page.get_by_role("button",name="Add",exact=True).click()
+    expect(page.get_by_text("Timetable saved.")).to_be_visible()
+    page.reload()
+    expect(page.get_by_text("QA Planning",exact=True)).to_be_visible()
+    page.get_by_role("button",name="Edit",exact=True).click()
+    page.get_by_label("Course").fill("QA Revised")
+    writes=[]
+    def lose_timetable(route):
+        if route.request.method=="PUT":
+            writes.append(1)
+            assert route.fetch().status==200
+            route.abort()
+        else: route.continue_()
+    page.route("**/Teacher/Timetable",lose_timetable)
+    page.get_by_role("button",name="Update",exact=True).click()
+    expect(page.get_by_role("alert")).to_contain_text("Save not confirmed")
+    expect(page.get_by_role("button",name="Update",exact=True)).to_be_disabled()
+    assert len(writes)==1
+    page.get_by_role("button",name="Refresh saved timetable").click()
+    expect(page.get_by_text("QA Revised",exact=True)).to_be_visible()
+    assert len(writes)==1
+    page.unroute("**/Teacher/Timetable",lose_timetable)
+    page.set_viewport_size({"width":390,"height":844})
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.get_by_role("button",name="Delete",exact=True).click()
+    expect(page.get_by_text("No planned sessions yet.")).to_be_visible()
+    page.reload()
+    expect(page.get_by_text("No planned sessions yet.")).to_be_visible()
+    page.set_viewport_size({"width":1440,"height":900})
     page.get_by_role("button",name="Logout").click()
     assert page.evaluate("sessionStorage.getItem('CollegeTeacherToken')") is None
     page.goto(BASE+"/student/attendance")

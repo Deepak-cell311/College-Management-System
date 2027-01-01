@@ -22,6 +22,7 @@ const AdminProfile = lazy(() => import("./Pages/AdminDashboard/AdminProfile.jsx"
 const CourseInformation = lazy(() => import("./Pages/AdminDashboard/CourseInformation"));
 const CourseStudentDetail = lazy(() => import("./Pages/AdminDashboard/CourseStudentDetail.jsx"));
 const Notice = lazy(() => import("./Pages/AdminDashboard/Notice"));
+const AdminSupportRequests = lazy(() => import("./Pages/AdminDashboard/AdminSupportRequests"));
 const SubjectInformation = lazy(() => import("./Pages/AdminDashboard/SubjectInformation"));
 const StudentAttendence = lazy(() => import("./Pages/AdminDashboard/StudentAttendence"));
 const TaketeacherAttendance = lazy(() => import("./Pages/AdminDashboard/TaketeacherAttendance.jsx"));
@@ -33,6 +34,7 @@ const StudentDashBoard = lazy(() => import("./Pages/StudentDashboard/StudentDash
 const StudentHome = lazy(() => import("./Pages/StudentDashboard/StudentHome"));
 const StudentLogin = lazy(() => import("./Pages/StudentDashboard/StudentLogin.jsx"));
 const StudySupport = lazy(() => import("./Pages/StudentDashboard/StudySupport.jsx"));
+const StudentSupportRequests = lazy(() => import("./Pages/StudentDashboard/StudentSupportRequests"));
 const StudentRegistration = lazy(() => import("./Pages/StudentDashboard/StudentRegistration.jsx"));
 const StudentSubject = lazy(() => import("./Pages/StudentDashboard/StudentSubject.jsx"));
 const StudentProfile = lazy(() => import("./Pages/StudentDashboard/StudentProfile.jsx"));
@@ -109,6 +111,7 @@ const AdminRoutes = () => {
           <Route index element={<AdminHome />} />
           <Route path='home' element={<AdminHome />} />
           <Route path='notices' element={<Notice />} />
+          <Route path='support-requests' element={<AdminSupportRequests />} />
           <Route path='courses' element={<AdminCourses />} />
           <Route path='courses/information' element={<CourseInformation />} />
           <Route path='subjects' element={<AdminSubject />} />
@@ -149,6 +152,7 @@ const StudentRoutes = () => {
             <Route path='home' element={<StudentHome />} />
             <Route path='subjects' element={<StudentSubject />} />
             <Route path="study-support" element={<StudySupport />} />
+            <Route path="support-requests" element={<StudentSupportRequests />} />
             <Route path='fees' element={<StudentFees />} />
             <Route path='feesPayment' element={<StudentFeesPayment />} />
             <Route path='profile' element={<StudentProfile />} />
