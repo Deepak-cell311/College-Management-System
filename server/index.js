@@ -56,7 +56,7 @@ function createApp(config) {
         ["Notice", "AdminRoute/noticeRoute"], ["Sclass", "StudentRoute/sclassRoute"],
         ["Student", "StudentRoute/studentRoute"], ["Subject", "TeacherRoute/subjectRoute"],
         ["Teacher", "TeacherRoute/teacherRoute"], ["Fees", "StudentRoute/feesRoute"],
-        ["payment", "AdminRoute/paymentRoute"]
+        ["payment", "AdminRoute/paymentRoute"], ["SupportDesk", "StudentRoute/supportDeskRoute"]
     ]) app.use("/" + prefix, require("./routes/" + path));
     app.use((_req, res) => res.status(404).json({ message: "Not found" }));
     app.use((err, _req, res, next) => {

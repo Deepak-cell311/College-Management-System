@@ -361,6 +361,63 @@ test("personal teacher timetable persists, rejects stale revisions and stays own
     assert.equal((await call("/Teacher/Teacher/"+id(teacher),"GET",undefined,teacherToken)).body.personalTimetable,undefined);
 });
 
+test("student support desk persists own requests and resolves through an administrator",async()=>{
+    const Desk=require("../models/StudentModel/supportDeskSchema");
+    const login=await call("/Student/StudentLogin","POST",{name:student2.name,rollNum:student2.rollNum,password:pass});
+    assert.equal(login.status,200);const own=login.body.token;
+    const newer=await Student.create({name:"Fictional Support Peer",rollNum:909,sclassName:cl1._id,password:await bcrypt.hash(pass,4)});
+    const second=await call("/Student/StudentLogin","POST",{name:newer.name,rollNum:newer.rollNum,password:pass});
+    assert.equal(second.status,200);const peer=second.body.token;
+    const path="/SupportDesk/mine",adminPath="/SupportDesk/admin";
+    assert.equal((await call(path)).status,401);
+    assert.equal((await call(path,"GET",undefined,teacherToken)).status,403);
+    assert.equal((await call(path,"GET",undefined,adminToken)).status,403);
+    assert.equal((await call(adminPath,"GET",undefined,own)).status,403);
+    assert.equal((await call(path+"?studentId="+id(newer),"GET",undefined,own)).status,400);
+    const payload={id:crypto.randomUUID(),category:"Academics",subject:"Fictional schedule question",detail:"Please explain the fictional timetable for this week."};
+    assert.equal((await call(path,"POST",{...payload,user:id(newer)},own)).status,400);
+    const two=await Promise.all([call(path,"POST",payload,own),call(path,"POST",payload,own)]);
+    assert.deepEqual(two.map(r=>r.status).sort(),[200,201].sort());
+    assert.equal(two[0].body.id,payload.id);
+    assert.equal((await Desk.findById(student2._id)).requests.length,1);
+    const got=await call(path,"GET",undefined,own);
+    assert.equal(got.cache,"no-store");assert.equal(got.body.requests.length,1);
+    assert.equal(got.body.requests[0].status,"Open");assert.equal(got.body.requests[0].studentId,undefined);
+    assert.deepEqual((await call(path,"GET",undefined,peer)).body.requests,[]);
+    assert.equal((await call(path,"POST",{...payload,detail:"Fictional different request description."},own)).status,409);
+    // Same request reference is independently scoped to the second student.
+    const other=await call(path,"POST",{...payload,subject:"Fictional independent request"},peer);
+    assert.equal(other.status,201);
+    const queue=await call(adminPath+"?status=Open&page=1","GET",undefined,adminToken);
+    assert.equal(queue.status,200);assert.equal(queue.body.total,2);
+    assert.ok(queue.body.items.some(x=>x.studentId===id(student2)&&x.studentName===student2.name&&x.password===undefined));
+    const target=adminPath+"/"+id(student2)+"/"+payload.id;
+    assert.equal((await call(target,"PUT",{revision:1,resolution:"Fictional office response"},own)).status,403);
+    const saved=await call(target,"PUT",{revision:1,resolution:"Fictional office response"},adminToken);
+    assert.equal(saved.status,200);assert.equal(saved.body.status,"Resolved");assert.equal(saved.body.revision,2);
+    assert.equal(saved.body.resolvedBy,undefined);
+    assert.deepEqual((await call(target,"PUT",{revision:1,resolution:"Fictional office response"},adminToken)).body,saved.body);
+    assert.equal((await call(target,"PUT",{revision:1,resolution:"Fictional different response"},adminToken)).status,409);
+    assert.equal((await call(path,"GET",undefined,own)).body.requests[0].resolution,"Fictional office response");
+    assert.equal((await call(path,"GET",undefined,peer)).body.requests[0].status,"Open");
+    assert.equal((await call(adminPath+"?status=Resolved&page=1","GET",undefined,adminToken)).body.total,1);
+    assert.equal((await call("/Student/Student/"+id(student2),"GET",undefined,own)).body.requests,undefined);
+    // Verify a bounded per-student capacity under concurrent requests.
+    const capStudent=await Student.create({name:"Fictional Support Bound",rollNum:910,sclassName:cl1._id,password:await bcrypt.hash(pass,4)});
+    const capLogin=await call("/Student/StudentLogin","POST",{name:capStudent.name,rollNum:capStudent.rollNum,password:pass});
+    assert.equal(capLogin.status,200);const capToken=capLogin.body.token;
+    const seeded=Array.from({length:49},(_,i)=>({id:crypto.randomUUID(),category:"Other",subject:"Fictional request "+i,detail:"Fictional boundary request detail.",status:"Open",revision:1,createdAt:new Date()}));
+    await Desk.create({_id:capStudent._id,requests:seeded});
+    const cases=[{...payload,id:crypto.randomUUID()},{...payload,id:crypto.randomUUID()}];
+    const results=await Promise.all(cases.map(p=>call(path,"POST",p,capToken)));
+    assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
+    assert.equal((await Desk.findById(capStudent._id)).requests.length,50);
+    assert.equal((await call(path,"POST",cases[results.findIndex(r=>r.status===201)],capToken)).status,200);
+    const all=await call(adminPath+"?status=All&page=2","GET",undefined,adminToken);
+    assert.equal(all.body.total,52);assert.equal(all.body.items.length,20);
+    assert.equal((await call(adminPath+"?status=All&page=0","GET",undefined,adminToken)).status,400);
+});
+
 test("all roles recheck credential version and shared limiter rejects spoofed retry headers",async(t)=>{
     const adminId=jwt.verify(adminToken,secret).sub;
     await Admin.updateOne({_id:adminId},{$set:{password:await bcrypt.hash("fictional-admin-reset",4)}});
