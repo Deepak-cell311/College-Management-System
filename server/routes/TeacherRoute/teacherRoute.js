@@ -4,6 +4,10 @@ const { requireAdmin } = require('../../lib/admin-auth');
 const { teacherRegister, uploadTeacherProfile, teacherLogIn, getTeachers, getTeacherDetail, deleteTeachers, deleteTeachersByClass, deleteTeacher, updateTeacherSubject, teacherAttendance } = require('../../controllers/TeacherController/teacher-controller.js');
 const {requireMember,ownOrAdmin} = require("../../lib/member-auth");
 
+const {getTimetable,saveTimetable}=require("../../controllers/TeacherController/timetable-controller");
+router.get("/Timetable",requireMember("teacher"),getTimetable);
+router.put("/Timetable",requireMember("teacher"),saveTimetable);
+
 router.post('/TeacherReg', requireAdmin, teacherRegister);                            //done
 router.post('/TeacherLogin', teacherLogIn);                //done
 router.post('/TeacherProfile', requireMember("teacher"), parseProfileUpload, ownOrAdmin(req => req.body.teacherId), profileImage, uploadTeacherProfile);                   //done

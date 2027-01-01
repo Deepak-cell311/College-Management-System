@@ -330,6 +330,37 @@ test("student password reset rejects uncontrolled fields, revokes old tokens and
     assert.equal(stored.role,original.role);
 });
 
+test("personal teacher timetable persists, rejects stale revisions and stays owner-scoped",async()=>{
+    const path="/Teacher/Timetable";
+    const original=await call(path,"GET",undefined,teacherToken);
+    assert.deepEqual(original.body,{revision:0,sessions:[]});
+    assert.equal(original.cache,"no-store");
+    assert.equal((await call(path,"GET",undefined,studentToken)).status,403);
+    assert.equal((await call(path,"GET",undefined,adminToken)).status,403);
+    const login=await call("/Teacher/TeacherLogin","POST",{email:"second@example.invalid",password:pass});
+    assert.equal(login.status,200);
+    const other=login.body.token;
+    const first={id:crypto.randomUUID(),course:"QA Planning",day:"Monday",time:"09:00"};
+    const payload={revision:0,sessions:[first]};
+    const saved=await call(path,"PUT",payload,teacherToken);
+    assert.deepEqual(saved.body,{revision:1,sessions:[first]});
+    assert.deepEqual((await call(path,"GET",undefined,teacherToken)).body,saved.body);
+    assert.deepEqual((await call(path,"GET",undefined,other)).body,{revision:0,sessions:[]});
+    assert.equal((await call(path,"PUT",payload,teacherToken)).status,409);
+    const edited={...first,course:"QA Revised"};
+    const commits=await Promise.all([call(path,"PUT",{revision:1,sessions:[edited]},teacherToken),call(path,"PUT",{revision:1,sessions:[]},teacherToken)]);
+    assert.deepEqual(commits.map(x=>x.status).sort(),[200,409]);
+    const latest=await call(path,"GET",undefined,teacherToken);
+    assert.equal(latest.body.revision,2);
+    assert.deepEqual(latest.body,commits.find(x=>x.status===200).body);
+    assert.equal((await call(path,"PUT",{revision:2,sessions:[{...first,time:"25:99"}]},teacherToken)).status,400);
+    assert.equal((await call(path,"PUT",{revision:2,sessions:[first,{...first,id:crypto.randomUUID()}]},teacherToken)).status,400);
+    assert.equal((await call(path,"PUT",{revision:2,sessions:[],teacherId:id(teacher)},other)).status,400);
+    assert.equal((await call(path,"PUT",{revision:2,sessions:[]},teacherToken)).status,200);
+    assert.deepEqual((await call(path,"GET",undefined,teacherToken)).body,{revision:3,sessions:[]});
+    assert.equal((await call("/Teacher/Teacher/"+id(teacher),"GET",undefined,teacherToken)).body.personalTimetable,undefined);
+});
+
 test("all roles recheck credential version and shared limiter rejects spoofed retry headers",async(t)=>{
     const adminId=jwt.verify(adminToken,secret).sub;
     await Admin.updateOne({_id:adminId},{$set:{password:await bcrypt.hash("fictional-admin-reset",4)}});

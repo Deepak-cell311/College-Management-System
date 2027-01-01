@@ -214,3 +214,6 @@ For a realistic, disposable college database with 100 students, 50 teachers, 50 
 
 ### Administrator-managed student password recovery
 From Admin → All Students → select the student → Account, verify the student identity, enter and confirm a new password privately, then acknowledge that existing sessions will be invalidated. A failed connection can leave an uncertain outcome; the application does not automatically replay the reset. See [reset workflow and verification](docs/admin-student-reset-qa.md). Never publish passwords or use production records for test fixtures.
+
+### Personal teacher timetable (release candidate)
+From the teacher workspace choose Schedule. The timetable now uses the signed teacher account and MongoDB to save up to 50 weekly sessions; add, edit, delete, and refresh to retrieve the saved state. Identical day/time slots are rejected. This is a personal planning tool, not an official college-wide timetable. Conflicting edits or an unconfirmed save require a read-only refresh rather than retrying a stale write. See [implementation and QA](docs/personal-teacher-timetable-qa.md). This candidate requires coordinated backend and frontend rollout before hosted use.
